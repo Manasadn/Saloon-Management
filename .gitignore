@@ -1,0 +1,17 @@
+# Secrets
+.env
+.env.*
+*.env
+serviceAccountKey.json
+google-services.json
+GoogleService-Info.plist
+firebase-config.js
+
+# Dependencies and builds
+node_modules/
+build/
+dist/
+.dart_tool/
+.idea/
+.vscode/
+.DS_Store
