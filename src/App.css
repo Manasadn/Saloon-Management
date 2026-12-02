@@ -1,0 +1,189 @@
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  font-family: "Segoe UI", sans-serif;
+  background: #fff8f5;
+  color: #342522;
+}
+
+.app {
+  min-height: 100vh;
+}
+
+.navbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 22px 8%;
+  background: #ffffff;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.06);
+}
+
+.navbar h2 {
+  color: #a34f65;
+  font-size: 27px;
+}
+
+.navbar span {
+  color: #777;
+  font-size: 14px;
+}
+
+.home-container {
+  text-align: center;
+  padding: 75px 20px;
+}
+
+.home-container h1 {
+  font-size: 38px;
+  color: #703b4b;
+  margin-bottom: 12px;
+}
+
+.home-container > p {
+  color: #777;
+  margin-bottom: 35px;
+}
+
+.selection-card {
+  background: white;
+  max-width: 480px;
+  margin: auto;
+  padding: 35px;
+  border-radius: 18px;
+  box-shadow: 0 8px 30px rgba(100, 50, 60, 0.1);
+  text-align: left;
+}
+
+.selection-card h2 {
+  text-align: center;
+  color: #703b4b;
+  margin-bottom: 28px;
+}
+
+.selection-card label {
+  display: block;
+  font-weight: 600;
+  margin: 18px 0 9px;
+}
+
+.selection-card select {
+  width: 100%;
+  padding: 13px;
+  border: 1px solid #e4cbd1;
+  border-radius: 9px;
+  background: white;
+  font-size: 15px;
+  outline: none;
+}
+
+.selection-card select:focus {
+  border-color: #a34f65;
+}
+
+.selection-card button {
+  width: 100%;
+  margin-top: 28px;
+  padding: 14px;
+  border: none;
+  border-radius: 9px;
+  background: #a34f65;
+  color: white;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: 0.3s;
+}
+
+.selection-card button:hover {
+  background: #703b4b;
+}
+
+@media (max-width: 600px) {
+  .navbar {
+    padding: 18px 5%;
+  }
+
+  .navbar span {
+    font-size: 11px;
+  }
+
+  .home-container h1 {
+    font-size: 28px;
+  }
+
+  .selection-card {
+    padding: 25px;
+  }
+}
+
+.stylist-card {
+  max-width: 550px;
+}
+
+.stylist-option {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  padding: 15px;
+  margin-bottom: 14px;
+  border: 1px solid #ead9dd;
+  border-radius: 12px;
+  cursor: pointer;
+  transition: 0.2s;
+}
+
+.stylist-option:hover,
+.stylist-option.selected {
+  border-color: #a34f65;
+  background: #fff5f7;
+}
+
+.stylist-avatar {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: #f1dce2;
+  color: #703b4b;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 21px;
+  font-weight: bold;
+}
+
+.stylist-info {
+  flex: 1;
+}
+
+.stylist-info h3 {
+  color: #703b4b;
+  margin-bottom: 4px;
+}
+
+.stylist-info p,
+.stylist-info small {
+  color: #777;
+  font-size: 13px;
+}
+
+.stylist-option input {
+  accent-color: #a34f65;
+  width: 18px;
+  height: 18px;
+}
+
+.selection-card .back-button {
+  margin-top: 12px;
+  background: #eee5e7;
+  color: #703b4b;
+}
+
+.selection-card .back-button:hover {
+  background: #e4d2d7;
+}
