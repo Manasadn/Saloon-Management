@@ -7,15 +7,27 @@ yarn-error.log*
 pnpm-debug.log*
 lerna-debug.log*
 
-node_modules
-dist
-dist-ssr
+# Dependencies and build files
+node_modules/
+dist/
+dist-ssr/
+build/
+.dart_tool/
+
+# Local environment and secrets
+.env
+.env.*
+*.env
 *.local
+serviceAccountKey.json
+google-services.json
+GoogleService-Info.plist
+firebase-config.js
 
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json
-.idea
+.idea/
 .DS_Store
 *.suo
 *.ntvs*
