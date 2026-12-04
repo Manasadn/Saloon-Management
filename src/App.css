@@ -187,3 +187,59 @@ body {
 .selection-card .back-button:hover {
   background: #e4d2d7;
 }
+.request-card {
+  max-width: 600px;
+}
+
+.service-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-bottom: 12px;
+}
+
+.service-table th,
+.service-table td {
+  padding: 11px 8px;
+  border-bottom: 1px solid #ead9dd;
+  text-align: left;
+  font-size: 14px;
+}
+
+.service-table th {
+  color: #703b4b;
+}
+
+.service-table input {
+  accent-color: #a34f65;
+  width: 18px;
+  height: 18px;
+}
+
+.total-line {
+  text-align: right;
+  font-weight: 600;
+  color: #703b4b;
+}
+
+.booking-title {
+  margin-top: 28px;
+  margin-bottom: 0 !important;
+}
+
+.field-input {
+  width: 100%;
+  padding: 13px;
+  border: 1px solid #e4cbd1;
+  border-radius: 9px;
+  font-size: 15px;
+  outline: none;
+}
+
+.field-input:focus {
+  border-color: #a34f65;
+}
+
+.selection-card button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
