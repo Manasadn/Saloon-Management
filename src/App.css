@@ -291,3 +291,141 @@ body {
   width: 17px;
   height: 17px;
 }
+.nav-right {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.logout-btn {
+  padding: 8px 16px;
+  border: 1px solid #a34f65;
+  border-radius: 8px;
+  background: white;
+  color: #a34f65;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.logout-btn:hover {
+  background: #a34f65;
+  color: white;
+}
+.salon-option {
+  padding: 16px;
+  margin-bottom: 14px;
+  border: 1px solid #ead9dd;
+  border-radius: 12px;
+}
+
+.salon-option h3 {
+  color: #703b4b;
+  margin-bottom: 4px;
+}
+
+.salon-option p,
+.salon-line {
+  color: #777;
+  font-size: 14px;
+  margin-top: 4px;
+}
+
+.salon-details {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px dashed #ead9dd;
+}
+
+.salon-actions {
+  display: flex;
+  gap: 10px;
+}
+
+.salon-actions button {
+  margin-top: 14px !important;
+}
+
+.success-text {
+  text-align: center;
+  color: #2e7d32;
+  font-weight: 600;
+  margin-bottom: 14px;
+}
+
+.demo-box {
+  margin-top: 22px;
+  padding: 14px;
+  border: 1px dashed #a34f65;
+  border-radius: 10px;
+  text-align: center;
+}
+
+.demo-box small {
+  color: #a34f65;
+}
+.nav-link {
+  color: #703b4b;
+  text-decoration: none;
+  font-weight: 600;
+  font-size: 14px;
+}
+
+.nav-link:hover {
+  color: #a34f65;
+}
+
+textarea.field-input {
+  resize: vertical;
+  font-family: inherit;
+}
+
+.radio-row {
+  display: flex;
+  gap: 20px;
+}
+
+.selection-card .radio-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 400;
+  margin: 0;
+}
+
+.order-card {
+  padding: 16px;
+  margin: 14px 0;
+  border: 1px solid #ead9dd;
+  border-radius: 12px;
+}
+
+.order-card h3 {
+  color: #703b4b;
+  margin-bottom: 4px;
+}
+
+.order-card p {
+  color: #777;
+  font-size: 14px;
+  margin-top: 4px;
+}
+
+.rated-text {
+  color: #e0a100 !important;
+  font-size: 18px !important;
+}
+
+.stars {
+  text-align: center;
+  margin-bottom: 10px;
+}
+
+.star {
+  font-size: 38px;
+  color: #ddd;
+  cursor: pointer;
+}
+
+.star.on {
+  color: #f5a623;
+}

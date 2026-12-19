@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useLocation, useNavigate, Navigate } from "react-router-dom";
 import { collection, addDoc, serverTimestamp } from "firebase/firestore";
-import { db } from "../firebase";
+import { auth, db } from "../firebase";
 
 const services = [
   { id: 1, name: "Hair cut", duration: "1 hour", price: 600 },
@@ -53,8 +53,8 @@ function ServiceRequest() {
 
     try {
       setLoading(true);
-      await addDoc(collection(db, "appointment"), {
-        customer_id: "guest", // replaced after login is built
+            const ref = await addDoc(collection(db, "appointment"),{
+        customer_id: auth.currentUser.uid,
         stylist_id: state.stylistId,
         stylist_name: state.stylist,
         main_category: state.mainCategory,
@@ -66,8 +66,10 @@ function ServiceRequest() {
         created_at: serverTimestamp(),
         status: "AA",
       });
-      alert("You have successfully sent a request to Stylist.");
-      navigate("/");
+            alert("You have successfully sent a request to Stylist.");
+      navigate("/salons", {
+        state: { appointmentId: ref.id, total, stylist: state.stylist },
+      });
     } catch (error) {
       console.error(error);
       alert("Something went wrong. Please try again.");

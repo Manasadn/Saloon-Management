@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { RecaptchaVerifier, signInWithPhoneNumber } from "firebase/auth";
-import { doc, setDoc, serverTimestamp } from "firebase/firestore";
+import { doc, getDoc, setDoc, serverTimestamp } from "firebase/firestore";
 import { auth, db } from "../firebase";
 
 const MAX_RESEND = 4;
@@ -116,21 +116,29 @@ function PhoneAuth() {
       setLoading(true);
       const result = await confirmation.confirm(otp);
       const user = result.user;
-
-      await setDoc(
-        doc(db, "customer", user.uid),
-        {
-          mobile_number: mobile,
-          status: "OV",
-          resend_count: resendCount,
-          created_by: user.uid,
-          created_at: serverTimestamp(),
-        },
-        { merge: true }
-      );
+      const ref = doc(db, "customer", user.uid);
+      const snap = await getDoc(ref);
 
       alert("You have completed phone authentication successfully");
-      navigate("/register");
+
+      if (snap.exists() && snap.data().name) {
+        // Returning customer who already registered
+        navigate("/");
+      } else {
+        // New customer: save phone details, then register
+        await setDoc(
+          ref,
+          {
+            mobile_number: mobile,
+            status: "OV",
+            resend_count: resendCount,
+            created_by: user.uid,
+            created_at: serverTimestamp(),
+          },
+          { merge: true }
+        );
+        navigate("/register");
+      }
     } catch (err) {
       console.error(err);
       if (err.code === "auth/invalid-verification-code") {

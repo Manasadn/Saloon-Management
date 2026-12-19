@@ -1,17 +1,34 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useLocation, useNavigate, Navigate } from "react-router-dom";
-
-const stylists = [
-  { id: 1, name: "Ananya", role: "Senior Hair Stylist", experience: "5 years" },
-  { id: 2, name: "Priya", role: "Beauty Specialist", experience: "4 years" },
-  { id: 3, name: "Kavya", role: "Professional Stylist", experience: "3 years" },
-  { id: 4, name: "Sneha", role: "Senior Beauty Expert", experience: "6 years" },
-];
+import { collection, getDocs } from "firebase/firestore";
+import { db } from "../firebase";
 
 function StylistSelection() {
   const navigate = useNavigate();
   const { state } = useLocation();
-  const [selectedStylist, setSelectedStylist] = useState("");
+  const [stylists, setStylists] = useState([]);
+  const [selectedId, setSelectedId] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    const load = async () => {
+      try {
+        const snap = await getDocs(collection(db, "stylist"));
+        const list = snap.docs
+          .map((d) => ({ id: d.id, ...d.data() }))
+          .filter((s) => s.status === "AA")
+          .sort((a, b) => (b.rating || 0) - (a.rating || 0));
+        setStylists(list);
+      } catch (err) {
+        console.error(err);
+        setError("Error: " + err.message);
+      } finally {
+        setLoading(false);
+      }
+    };
+    load();
+  }, []);
 
   // If someone opens /stylists directly, send them back to Home
   if (!state) return <Navigate to="/" replace />;
@@ -19,13 +36,11 @@ function StylistSelection() {
   const { mainCategory, subCategory } = state;
 
   const handleContinue = () => {
-    if (!selectedStylist) {
+    if (!selectedId) {
       alert("Please select a stylist.");
       return;
     }
-
-    const chosen = stylists.find((s) => s.name === selectedStylist);
-
+    const chosen = stylists.find((s) => s.id === selectedId);
     navigate("/request", {
       state: {
         mainCategory,
@@ -46,26 +61,34 @@ function StylistSelection() {
       <section className="selection-card stylist-card">
         <h2>Available Stylists</h2>
 
+        {loading && <p className="timer-text">Loading stylists...</p>}
+        {error && <p className="error-text">{error}</p>}
+        {!loading && !error && stylists.length === 0 && (
+          <p className="timer-text">No stylists available right now.</p>
+        )}
+
         {stylists.map((stylist) => (
           <div
             key={stylist.id}
             className={`stylist-option ${
-              selectedStylist === stylist.name ? "selected" : ""
+              selectedId === stylist.id ? "selected" : ""
             }`}
-            onClick={() => setSelectedStylist(stylist.name)}
+            onClick={() => setSelectedId(stylist.id)}
           >
             <div className="stylist-avatar">{stylist.name.charAt(0)}</div>
 
             <div className="stylist-info">
               <h3>{stylist.name}</h3>
               <p>{stylist.role}</p>
-              <small>{stylist.experience} experience</small>
+              <small>
+                {stylist.experience} experience · ★ {stylist.rating}
+              </small>
             </div>
 
             <input
               type="radio"
-              checked={selectedStylist === stylist.name}
-              onChange={() => setSelectedStylist(stylist.name)}
+              checked={selectedId === stylist.id}
+              onChange={() => setSelectedId(stylist.id)}
             />
           </div>
         ))}
