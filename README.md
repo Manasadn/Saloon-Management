@@ -1,16 +1,29 @@
-# React + Vite
+# Saloon Management System
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+A customer-side Salon Management web application built with **React + Vite**, using **Cloud Firestore (Firebase)** for the database and **SMS Mantra** for OTP/SMS notifications.
 
-Currently, two official plugins are available:
+## Features / Screens
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+1. **Home Screen** – Select main category (Men, Women, Children) and subcategories (e.g., Hair care, Body care).
+2. **Stylist Selection Screen** – Browse stylists by rating, view details, certifications, and professional gallery.
+3. **Cart / Service Request Screen** – Review selected services, duration, price, pick appointment date/time, and confirm (or call/chat).
+4. **Phone Authentication** – `+91` 10-digit mobile number login with 6-digit OTP verification.
+5. **Registration / Sign Up** – Enter First Name, Last Name, Age, and Gender to create a customer profile.
+6. **Reschedule Screen** – Accept a stylist's rescheduled offer or reach out via Call/Chat.
+7. **Salon Selection & Acceptance** – Browse nearby salons, send booking requests, and proceed to payment once accepted.
+8. **Select Payment Method** – Choose **Pay Now** (full amount) or **Pay Advance** (partial payment, balance after service).
+9. **Profile & Order History** – View/edit profile details (Name, Age, Gender, Location) and track upcoming/completed orders.
+10. **Ratings & Review Screen** – Submit star ratings and written feedback for stylists.
 
-## React Compiler
+## Tech Stack
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+- **Frontend:** React + Vite
+- **Database:** Firebase Cloud Firestore
+- **Third-Party API:** SMS Mantra (OTP & notifications)
 
-## Expanding the ESLint configuration
+## How to Run Locally
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+```bash
+npm install
+npm run dev
+'''
