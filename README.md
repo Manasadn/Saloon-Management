@@ -15,7 +15,7 @@ A web app where customers book salon services with a stylist, and salon owners a
 | Harish |
 | Kotramma |
 | Raju |
-
+|Amaan|
 ## Tech stack
 
 | Part | Technology |
