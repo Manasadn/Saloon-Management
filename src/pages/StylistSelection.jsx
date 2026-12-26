@@ -10,6 +10,10 @@ function StylistSelection() {
   const [selectedId, setSelectedId] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [openId, setOpenId] = useState(null);
+  const [city, setCity] = useState("");
+  const [language, setLanguage] = useState("");
+  const [sortBy, setSortBy] = useState("rating");
 
   useEffect(() => {
     const load = async () => {
@@ -35,6 +39,36 @@ function StylistSelection() {
 
   const { mainCategory, subCategory } = state;
 
+  const options = (key) =>
+    [...new Set(stylists.map((s) => s[key]).filter(Boolean))].sort();
+
+  // experience is stored as text such as "4 years"
+  const value = (s) => parseFloat(s[sortBy]) || 0;
+
+  const visible = stylists
+    .filter((s) => (!city || s.city === city) && (!language || s.language === language))
+    .sort((a, b) => value(b) - value(a));
+
+  const changeFilter = (setter) => (e) => {
+    setter(e.target.value);
+    setSelectedId(""); // never keep a hidden stylist selected
+  };
+
+  const photos = (title, urls, alt) => (
+    <>
+      <h4>{title}</h4>
+      {urls?.length ? (
+        <div className="photo-row">
+          {urls.map((url) => (
+            <img key={url} src={url} alt={alt} />
+          ))}
+        </div>
+      ) : (
+        <p className="timer-text">Nothing added yet.</p>
+      )}
+    </>
+  );
+
   const handleContinue = () => {
     if (!selectedId) {
       alert("Please select a stylist.");
@@ -47,6 +81,8 @@ function StylistSelection() {
         subCategory,
         stylist: chosen.name,
         stylistId: chosen.id,
+        services: chosen.services,
+        mobile: chosen.mobile_number,
       },
     });
   };
@@ -67,9 +103,25 @@ function StylistSelection() {
           <p className="timer-text">No stylists available right now.</p>
         )}
 
-        {stylists.map((stylist) => (
+        <label>Sort by</label>
+        <select value={sortBy} onChange={(e) => setSortBy(e.target.value)}>
+          <option value="rating">Rating</option>
+          <option value="experience">Experience</option>
+        </select>
+        <label>City</label>
+        <select value={city} onChange={changeFilter(setCity)}>
+          <option value="">All cities</option>
+          {options("city").map((c) => <option key={c}>{c}</option>)}
+        </select>
+        <label>Language</label>
+        <select value={language} onChange={changeFilter(setLanguage)}>
+          <option value="">All languages</option>
+          {options("language").map((l) => <option key={l}>{l}</option>)}
+        </select>
+
+        {visible.map((stylist) => (
+          <div key={stylist.id}>
           <div
-            key={stylist.id}
             className={`stylist-option ${
               selectedId === stylist.id ? "selected" : ""
             }`}
@@ -90,6 +142,19 @@ function StylistSelection() {
               checked={selectedId === stylist.id}
               onChange={() => setSelectedId(stylist.id)}
             />
+          </div>
+          <button
+            className="back-button"
+            onClick={() => setOpenId(openId === stylist.id ? null : stylist.id)}
+          >
+            {openId === stylist.id ? "Hide details" : "View more"}
+          </button>
+          {openId === stylist.id && (
+            <div className="salon-details">
+              {photos("Certifications", stylist.certifications, "Certification")}
+              {photos("Professional gallery", stylist.gallery, "Work by " + stylist.name)}
+            </div>
+          )}
           </div>
         ))}
 
