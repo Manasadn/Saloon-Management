@@ -1,11 +1,14 @@
 import { useEffect, useState } from "react";
 import { Routes, Route, Link, useNavigate } from "react-router-dom";
 import { onAuthStateChanged, signOut } from "firebase/auth";
-import { auth } from "./firebase";
+import { doc, getDoc } from "firebase/firestore";
+import { auth, db } from "./firebase";
 import "./App.css";
 import ProtectedRoute from "./components/ProtectedRoute";
+import StaffRoute from "./components/StaffRoute";
 import Home from "./pages/Home";
 import StylistSelection from "./pages/StylistSelection";
+import StylistDetails from "./pages/StylistDetails";
 import ServiceRequest from "./pages/ServiceRequest";
 import PhoneAuth from "./pages/PhoneAuth";
 import Registration from "./pages/Registration";
@@ -13,16 +16,33 @@ import SalonRequest from "./pages/SalonRequest";
 import Payment from "./pages/Payment";
 import Profile from "./pages/Profile";
 import Orders from "./pages/Orders";
+import OrderDetails from "./pages/OrderDetails";
 import Reschedule from "./pages/Reschedule";
 import Rating from "./pages/Rating";
+import OwnerRequests from "./pages/OwnerRequests";
+import StylistPanel from "./pages/StylistPanel";
+
 const protect = (page) => <ProtectedRoute>{page}</ProtectedRoute>;
 
 function App() {
   const navigate = useNavigate();
   const [loggedIn, setLoggedIn] = useState(false);
+  const [role, setRole] = useState("customer");
 
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, (u) => setLoggedIn(!!u));
+    const unsubscribe = onAuthStateChanged(auth, async (u) => {
+      setLoggedIn(!!u);
+      if (!u) {
+        setRole("customer");
+        return;
+      }
+      try {
+        const snap = await getDoc(doc(db, "staff", u.uid));
+        setRole(snap.exists() ? snap.data().role : "customer");
+      } catch {
+        setRole("customer");
+      }
+    });
     return unsubscribe;
   }, []);
 
@@ -36,15 +56,23 @@ function App() {
       <header className="navbar">
         <h2>SalonCare</h2>
         <div className="nav-right">
-          {loggedIn && (
+          {loggedIn && role === "customer" && (
             <>
               <Link className="nav-link" to="/">Home</Link>
               <Link className="nav-link" to="/orders">My orders</Link>
               <Link className="nav-link" to="/profile">Profile</Link>
-              <button className="logout-btn" onClick={handleLogout}>
-                Logout
-              </button>
             </>
+          )}
+          {loggedIn && role === "salon_owner" && (
+            <Link className="nav-link" to="/owner">Requests</Link>
+          )}
+          {loggedIn && role === "stylist" && (
+            <Link className="nav-link" to="/stylist-panel">My appointments</Link>
+          )}
+          {loggedIn && (
+            <button className="logout-btn" onClick={handleLogout}>
+              Logout
+            </button>
           )}
         </div>
       </header>
@@ -54,13 +82,31 @@ function App() {
         <Route path="/register" element={<Registration />} />
         <Route path="/" element={protect(<Home />)} />
         <Route path="/stylists" element={protect(<StylistSelection />)} />
+        <Route path="/stylist/:id" element={protect(<StylistDetails />)} />
         <Route path="/request" element={protect(<ServiceRequest />)} />
         <Route path="/salons" element={protect(<SalonRequest />)} />
         <Route path="/payment" element={protect(<Payment />)} />
         <Route path="/profile" element={protect(<Profile />)} />
         <Route path="/orders" element={protect(<Orders />)} />
+        <Route path="/orders/:id" element={protect(<OrderDetails />)} />
         <Route path="/reschedule" element={protect(<Reschedule />)} />
         <Route path="/rating" element={protect(<Rating />)} />
+        <Route
+          path="/owner"
+          element={
+            <StaffRoute role="salon_owner">
+              <OwnerRequests />
+            </StaffRoute>
+          }
+        />
+        <Route
+          path="/stylist-panel"
+          element={
+            <StaffRoute role="stylist">
+              <StylistPanel />
+            </StaffRoute>
+          }
+        />
       </Routes>
     </div>
   );

@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { RecaptchaVerifier, signInWithPhoneNumber } from "firebase/auth";
 import { doc, getDoc, setDoc, serverTimestamp } from "firebase/firestore";
@@ -16,8 +16,26 @@ function PhoneAuth() {
   const [resendCount, setResendCount] = useState(0);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const verifierRef = useRef(null);
 
-  // Countdown timer for OTP expiry
+  const clearVerifier = () => {
+    if (verifierRef.current) {
+      try {
+        verifierRef.current.clear();
+      } catch {
+        // already cleared
+      }
+      verifierRef.current = null;
+    }
+    const box = document.getElementById("recaptcha-container");
+    if (box) box.innerHTML = "";
+  };
+
+  // Clean up the reCAPTCHA when the page is closed or reloaded
+  useEffect(() => {
+    return () => clearVerifier();
+  }, []);
+
   useEffect(() => {
     if (!confirmation || secondsLeft <= 0) return;
     const timer = setTimeout(() => setSecondsLeft((s) => s - 1), 1000);
@@ -27,7 +45,6 @@ function PhoneAuth() {
   const formatTime = (s) =>
     `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 
-  // Starts with 6, 7, 8 or 9 and has exactly 10 digits
   const isValidMobile = (num) => /^[6-9]\d{9}$/.test(num);
 
   const sendOtp = async (isResend = false) => {
@@ -53,18 +70,16 @@ function PhoneAuth() {
     try {
       setLoading(true);
 
-      if (!window.recaptchaVerifier) {
-        window.recaptchaVerifier = new RecaptchaVerifier(
-          auth,
-          "recaptcha-container",
-          { size: "invisible" }
-        );
-      }
+      // Always start with a fresh reCAPTCHA
+      clearVerifier();
+      verifierRef.current = new RecaptchaVerifier(auth, "recaptcha-container", {
+        size: "invisible",
+      });
 
       const result = await signInWithPhoneNumber(
         auth,
         `+91${mobile}`,
-        window.recaptchaVerifier
+        verifierRef.current
       );
 
       setConfirmation(result);
@@ -73,11 +88,7 @@ function PhoneAuth() {
       if (isResend) setResendCount((c) => c + 1);
     } catch (err) {
       console.error(err);
-      // Reset reCAPTCHA so the user can try again
-      if (window.recaptchaVerifier) {
-        window.recaptchaVerifier.clear();
-        window.recaptchaVerifier = null;
-      }
+      clearVerifier();
       if (err.code === "auth/invalid-phone-number") {
         setError("Mobile number you entered is invalid");
       } else if (err.code === "auth/too-many-requests") {
@@ -116,16 +127,25 @@ function PhoneAuth() {
       setLoading(true);
       const result = await confirmation.confirm(otp);
       const user = result.user;
+
+      // Salon owners and stylists have a staff document
+      const staffSnap = await getDoc(doc(db, "staff", user.uid));
+      if (staffSnap.exists()) {
+        alert("You have completed phone authentication successfully");
+        navigate(
+          staffSnap.data().role === "salon_owner" ? "/owner" : "/stylist-panel"
+        );
+        return;
+      }
+
       const ref = doc(db, "customer", user.uid);
       const snap = await getDoc(ref);
 
       alert("You have completed phone authentication successfully");
 
       if (snap.exists() && snap.data().name) {
-        // Returning customer who already registered
         navigate("/");
       } else {
-        // New customer: save phone details, then register
         await setDoc(
           ref,
           {
@@ -215,6 +235,7 @@ function PhoneAuth() {
                 setConfirmation(null);
                 setOtp("");
                 setError("");
+                clearVerifier();
               }}
             >
               Change number

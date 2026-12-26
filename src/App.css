@@ -431,3 +431,167 @@ textarea.field-input {
 .photo-row { display: flex; gap: 8px; overflow-x: auto; }
 .photo-row img { width: 120px; height: 120px; object-fit: cover; border-radius: 8px; }
 .contact-link { flex: 1; text-align: center; padding: 10px; border: 1px solid currentColor; border-radius: 8px; }
+.filter-row {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 18px;
+}
+
+.filter-row select {
+  flex: 1;
+  padding: 10px;
+  font-size: 14px;
+}
+.offer-banner {
+  max-width: 480px;
+  margin: 0 auto 24px;
+  padding: 22px 28px;
+  border-radius: 18px;
+  text-align: left;
+  background: linear-gradient(120deg, #a34f65, #d98aa0);
+  color: white;
+}
+
+.offer-banner h2 {
+  font-size: 32px;
+  margin-bottom: 4px;
+}
+
+.offer-banner p {
+  color: #ffe9ef !important;
+  margin: 0 !important;
+}
+
+.search-card {
+  margin-bottom: 24px;
+  padding: 22px;
+}
+
+.search-result {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px;
+  margin-top: 10px;
+  border: 1px solid #ead9dd;
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.search-result:hover {
+  background: #fff5f7;
+}
+
+.stylist-avatar.small {
+  width: 38px;
+  height: 38px;
+  font-size: 17px;
+}
+
+.chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.selection-card .chip {
+  width: auto;
+  margin: 0;
+  padding: 10px 20px;
+  border: 1px solid #e4cbd1;
+  background: white;
+  color: #703b4b;
+  font-size: 14px;
+}
+
+.selection-card .chip:hover {
+  background: #fff5f7;
+}
+
+.selection-card .chip.active {
+  background: #a34f65;
+  color: white;
+  border-color: #a34f65;
+}
+
+.popular-section {
+  max-width: 640px;
+  margin: 36px auto 0;
+}
+
+.popular-section h2 {
+  color: #703b4b;
+  margin-bottom: 16px;
+}
+
+.popular-row {
+  display: flex;
+  gap: 14px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+.popular-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  width: 190px;
+  padding: 18px 12px;
+  background: white;
+  border: 1px solid #ead9dd;
+  border-radius: 14px;
+  cursor: pointer;
+  box-shadow: 0 4px 16px rgba(100, 50, 60, 0.06);
+}
+
+.popular-card:hover {
+  border-color: #a34f65;
+}
+
+.popular-card h3 {
+  color: #703b4b;
+}
+
+.popular-card small {
+  color: #777;
+}
+.order-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.status-badge {
+  padding: 4px 12px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.st-green { background: #e3f4e5; color: #2e7d32; }
+.st-orange { background: #fff1db; color: #b26a00; }
+.st-red { background: #fde4e1; color: #c0392b; }
+.st-grey { background: #eee; color: #666; }
+
+.offer-note {
+  color: #a34f65 !important;
+  font-weight: 600;
+}
+
+.order-card button {
+  margin-top: 12px !important;
+}
+
+.selection-card .danger-btn {
+  background: white;
+  color: #c0392b;
+  border: 1px solid #c0392b;
+}
+
+.selection-card .danger-btn:hover {
+  background: #c0392b;
+  color: white;
+}
