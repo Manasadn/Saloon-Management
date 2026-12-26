@@ -1,9 +1,9 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useLocation, useNavigate, Navigate } from "react-router-dom";
-import { collection, addDoc, serverTimestamp } from "firebase/firestore";
+import { collection, addDoc, doc, getDoc, serverTimestamp } from "firebase/firestore";
 import { auth, db } from "../firebase";
 
-const services = [
+const defaultServices = [
   { id: 1, name: "Hair cut", duration: "1 hour", price: 600 },
   { id: 2, name: "Hair dye", duration: "50 min", price: 150 },
   { id: 3, name: "Facial", duration: "50 min", price: 150 },
@@ -17,12 +17,26 @@ function ServiceRequest() {
   const [date, setDate] = useState("");
   const [time, setTime] = useState("");
   const [loading, setLoading] = useState(false);
+  const [address, setAddress] = useState("");
+
+  // Start with the location saved in the customer's profile
+  useEffect(() => {
+    getDoc(doc(db, "customer", auth.currentUser.uid))
+      .then((snap) => setAddress((a) => a || snap.data()?.location || ""))
+      .catch(console.error);
+  }, []);
 
     if (!state || state.stylistId === undefined) {
     return <Navigate to="/" replace />;
   }
 
-  const today = new Date().toISOString().split("T")[0];
+  // Use this stylist's own list; fall back to the default list if none is stored
+  const services = (state.services?.length ? state.services : defaultServices).map(
+    (s) => ({ ...s, id: s.name, price: Number(s.price) })
+  );
+
+  // Local date (toISOString gives the UTC date, a day behind in early-morning India)
+  const today = new Date().toLocaleDateString("en-CA");
 
   const toggleService = (id) => {
     setSelected((prev) =>
@@ -46,8 +60,13 @@ function ServiceRequest() {
       alert("Please enter the Date and Time to confirm");
       return;
     }
-    if (date < today) {
+    if (new Date(`${date}T${time}`) <= new Date()) {
       alert("Please enter the valid Date and Time");
+      return;
+    }
+
+    if (!address.trim()) {
+      alert("Please enter the service address");
       return;
     }
 
@@ -63,6 +82,8 @@ function ServiceRequest() {
         total_price: total,
         appointment_date: date,
         appointment_time: time,
+        service_address: address.trim(),
+        created_by: auth.currentUser.uid,
         created_at: serverTimestamp(),
         status: "AA",
       });
@@ -136,9 +157,32 @@ function ServiceRequest() {
           onChange={(e) => setTime(e.target.value)}
         />
 
+        <label>Service Address</label>
+        <input
+          type="text"
+          className="field-input"
+          placeholder="Bengaluru, RR Nagar"
+          maxLength={100}
+          value={address}
+          onChange={(e) => setAddress(e.target.value)}
+        />
+
         <button onClick={handleRequest} disabled={loading}>
           {loading ? "Sending..." : "Request for service"}
         </button>
+        {state.mobile && (
+          <div className="salon-actions">
+            <a className="contact-link" href={`tel:+91${state.mobile}`}>Call</a>
+            <a
+              className="contact-link"
+              href={`https://wa.me/91${state.mobile}`}
+              target="_blank"
+              rel="noreferrer"
+            >
+              Chat on WhatsApp
+            </a>
+          </div>
+        )}
         <button className="back-button" onClick={() => navigate(-1)}>
           Go Back
         </button>

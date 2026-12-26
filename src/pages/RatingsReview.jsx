@@ -5,29 +5,37 @@ export default function RatingsReview({ stylistName = "John", onSubmitReview }) 
   const [review, setReview] = useState("");
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
+  const [loading, setLoading] = useState(false);
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     setError("");
     setSuccess("");
 
     if (!navigator.onLine) {
-      setError("E001: Mobile not connected to internet");
+      setError("Mobile not connected to internet");
       return;
     }
 
     if (rating === 0 || review.trim() === "") {
-      setError("E002: You should select the rating and write review before submitting");
+      setError("You should select the rating and write review before submitting");
       return;
     }
 
-    if (onSubmitReview) {
-      onSubmitReview({ stylistName, rating, review: review.trim() });
+    try {
+      setLoading(true);
+      if (onSubmitReview) {
+        await onSubmitReview({ stylistName, rating, review: review.trim() });
+      }
+      setSuccess("You have provided rating and review successfully to stylist");
+      setRating(0);
+      setReview("");
+    } catch (err) {
+      console.error(err);
+      setError("Error: " + err.message);
+    } finally {
+      setLoading(false);
     }
-
-    setSuccess("MSG03: You have provided rating and review successfully to stylist");
-    setRating(0);
-    setReview("");
   };
 
   return (
@@ -60,14 +68,19 @@ export default function RatingsReview({ stylistName = "John", onSubmitReview }) 
           <textarea
             id="review-text"
             rows="4"
+            maxLength={300}
             value={review}
             onChange={(e) => setReview(e.target.value)}
             placeholder="Share your experience with the stylist..."
             style={styles.textarea}
           />
 
-          <button type="submit" style={styles.submitButton}>
-            Submit
+          <button
+            type="submit"
+            style={{ ...styles.submitButton, opacity: loading ? 0.6 : 1 }}
+            disabled={loading}
+          >
+            {loading ? "Submitting..." : "Submit"}
           </button>
 
           {error && <p style={styles.errorText}>{error}</p>}
