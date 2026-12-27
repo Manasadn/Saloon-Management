@@ -1,12 +1,17 @@
 import { useEffect, useState } from "react";
-import { Routes, Route, Link, useNavigate } from "react-router-dom";
+import { Routes, Route, Link, useNavigate, useLocation } from "react-router-dom";
 import { onAuthStateChanged, signOut } from "firebase/auth";
 import { doc, getDoc } from "firebase/firestore";
 import { auth, db } from "./firebase";
 import "./App.css";
+import "./theme.css";
 import ProtectedRoute from "./components/ProtectedRoute";
 import StaffRoute from "./components/StaffRoute";
+import BottomNav from "./components/BottomNav";
+import AuthShell from "./components/AuthShell";
 import Home from "./pages/Home";
+import SubCategories from "./pages/SubCategories";
+import Inbox from "./pages/Inbox";
 import StylistSelection from "./pages/StylistSelection";
 import StylistDetails from "./pages/StylistDetails";
 import ServiceRequest from "./pages/ServiceRequest";
@@ -26,6 +31,7 @@ const protect = (page) => <ProtectedRoute>{page}</ProtectedRoute>;
 
 function App() {
   const navigate = useNavigate();
+  const { pathname } = useLocation();
   const [loggedIn, setLoggedIn] = useState(false);
   const [role, setRole] = useState("customer");
 
@@ -51,36 +57,36 @@ function App() {
     navigate("/login");
   };
 
+  const isAuthPage = ["/login", "/register"].includes(pathname);
+  const showBottomNav = loggedIn && role === "customer" && !isAuthPage;
+
   return (
     <div className="app">
-      <header className="navbar">
-        <h2>SalonCare</h2>
-        <div className="nav-right">
-          {loggedIn && role === "customer" && (
-            <>
-              <Link className="nav-link" to="/">Home</Link>
-              <Link className="nav-link" to="/orders">My orders</Link>
-              <Link className="nav-link" to="/profile">Profile</Link>
-            </>
-          )}
-          {loggedIn && role === "salon_owner" && (
-            <Link className="nav-link" to="/owner">Requests</Link>
-          )}
-          {loggedIn && role === "stylist" && (
-            <Link className="nav-link" to="/stylist-panel">My appointments</Link>
-          )}
-          {loggedIn && (
-            <button className="logout-btn" onClick={handleLogout}>
-              Logout
-            </button>
-          )}
-        </div>
-      </header>
+      {!isAuthPage && (
+        <header className="navbar">
+          <h2>SalonCare</h2>
+          <div className="nav-right">
+            {loggedIn && role === "salon_owner" && (
+              <Link className="nav-link" to="/owner">Requests</Link>
+            )}
+            {loggedIn && role === "stylist" && (
+              <Link className="nav-link" to="/stylist-panel">My appointments</Link>
+            )}
+            {loggedIn && (
+              <button className="logout-btn" onClick={handleLogout}>
+                Logout
+              </button>
+            )}
+          </div>
+        </header>
+      )}
 
       <Routes>
-        <Route path="/login" element={<PhoneAuth />} />
-        <Route path="/register" element={<Registration />} />
+        <Route path="/login" element={<AuthShell><PhoneAuth /></AuthShell>} />
+        <Route path="/register" element={<AuthShell><Registration /></AuthShell>} />
         <Route path="/" element={protect(<Home />)} />
+        <Route path="/subcategories" element={protect(<SubCategories />)} />
+        <Route path="/inbox" element={protect(<Inbox />)} />
         <Route path="/stylists" element={protect(<StylistSelection />)} />
         <Route path="/stylist/:id" element={protect(<StylistDetails />)} />
         <Route path="/request" element={protect(<ServiceRequest />)} />
@@ -108,6 +114,8 @@ function App() {
           }
         />
       </Routes>
+
+      {showBottomNav && <BottomNav />}
     </div>
   );
 }

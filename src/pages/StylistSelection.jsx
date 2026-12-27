@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useLocation, useNavigate, Navigate } from "react-router-dom";
 import { collection, getDocs } from "firebase/firestore";
 import { db } from "../firebase";
+import Pic from "../components/Pic";
 
 const years = (text) => parseInt(text, 10) || 0;
 
@@ -13,6 +14,7 @@ function StylistSelection() {
   const [sortBy, setSortBy] = useState("rating");
   const [city, setCity] = useState("");
   const [language, setLanguage] = useState("");
+  const [country, setCountry] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -21,7 +23,7 @@ function StylistSelection() {
       try {
         const snap = await getDocs(collection(db, "stylist"));
         const list = snap.docs
-          .map((d) => ({ id: d.id, ...d.data() }))
+          .map((d) => ({ id: d.id, country: "India", ...d.data() }))
           .filter((s) => s.status === "AA");
         setStylists(list);
       } catch (err) {
@@ -39,45 +41,46 @@ function StylistSelection() {
 
   const { mainCategory, subCategory } = state;
 
-  const cities = [...new Set(stylists.map((s) => s.city).filter(Boolean))];
-  const languages = [...new Set(stylists.map((s) => s.language).filter(Boolean))];
+  const unique = (key) => [...new Set(stylists.map((s) => s[key]).filter(Boolean))];
 
   const visible = stylists
     .filter((s) => !city || s.city === city)
     .filter((s) => !language || s.language === language)
+    .filter((s) => !country || s.country === country)
     .sort((a, b) => {
       if (sortBy === "experience") return years(b.experience) - years(a.experience);
       if (sortBy === "name") return a.name.localeCompare(b.name);
       return (b.rating || 0) - (a.rating || 0);
     });
 
+  const tagsFor = (s) => {
+    const tags = [];
+    if (s.language) tags.push({ text: s.language, cls: "tag-green" });
+    if (s.city) tags.push({ text: s.city, cls: "tag-orange" });
+    if ((s.rating || 0) >= 4.8) tags.push({ text: "Best choice", cls: "tag-blue" });
+    return tags;
+  };
+
+  const openStylist = (id) =>
+    navigate(`/stylist/${id}`, { state: { mainCategory, subCategory } });
+
   const handleContinue = () => {
     if (!selectedId) {
       alert("Please select a stylist.");
       return;
     }
-    const chosen = stylists.find((s) => s.id === selectedId);
-    navigate("/request", {
-      state: {
-        mainCategory,
-        subCategory,
-        stylist: chosen.name,
-        stylistId: chosen.id,
-      },
-    });
+    openStylist(selectedId);
   };
 
   return (
     <main className="home-container">
-      <h1>Choose Your Stylist</h1>
+      <h1>Stylist's Edge</h1>
       <p>
         {mainCategory} · {subCategory}
       </p>
 
       <section className="selection-card stylist-card">
-        <h2>Available Stylists</h2>
-
-        <div className="filter-row">
+        <div className="filter-row filter-wrap">
           <select value={sortBy} onChange={(e) => setSortBy(e.target.value)}>
             <option value="rating">Sort by: Rating</option>
             <option value="experience">Sort by: Experience</option>
@@ -85,14 +88,20 @@ function StylistSelection() {
           </select>
           <select value={city} onChange={(e) => setCity(e.target.value)}>
             <option value="">City</option>
-            {cities.map((c) => (
+            {unique("city").map((c) => (
               <option key={c} value={c}>{c}</option>
             ))}
           </select>
           <select value={language} onChange={(e) => setLanguage(e.target.value)}>
             <option value="">Language</option>
-            {languages.map((l) => (
+            {unique("language").map((l) => (
               <option key={l} value={l}>{l}</option>
+            ))}
+          </select>
+          <select value={country} onChange={(e) => setCountry(e.target.value)}>
+            <option value="">Country</option>
+            {unique("country").map((c) => (
+              <option key={c} value={c}>{c}</option>
             ))}
           </select>
         </div>
@@ -111,16 +120,38 @@ function StylistSelection() {
             }`}
             onClick={() => setSelectedId(stylist.id)}
           >
-            <div className="stylist-avatar">{stylist.name.charAt(0)}</div>
+            <Pic
+              url={stylist.photo}
+              name={stylist.id}
+              fallback="stylist-default"
+              className="list-photo"
+            />
 
             <div className="stylist-info">
               <h3>{stylist.name}</h3>
-              <p>{stylist.role}</p>
+              <p>
+                {(stylist.services || []).slice(0, 2).map((s) => s.name).join(", ") ||
+                  stylist.role}
+              </p>
               <small>
-                {stylist.experience} experience · ★ {stylist.rating}
-                {stylist.city ? ` · ${stylist.city}` : ""}
-                {stylist.language ? ` · ${stylist.language}` : ""}
+                {stylist.experience} · {"★".repeat(Math.round(stylist.rating || 0))}{" "}
+                {stylist.rating}
               </small>
+              <div className="tag-row">
+                {tagsFor(stylist).map((t) => (
+                  <span key={t.text} className={`tag ${t.cls}`}>{t.text}</span>
+                ))}
+              </div>
+              <button
+                type="button"
+                className="more-link"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  openStylist(stylist.id);
+                }}
+              >
+                more...
+              </button>
             </div>
 
             <input
