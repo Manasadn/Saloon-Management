@@ -9,6 +9,7 @@ import {
   serverTimestamp,
 } from "firebase/firestore";
 import { auth, db } from "../firebase";
+import Pic from "../components/Pic";
 
 function SalonRequest() {
   const navigate = useNavigate();
@@ -23,7 +24,6 @@ function SalonRequest() {
 
   const appointmentId = state?.appointmentId;
 
-  // Load salons from Firestore
   useEffect(() => {
     const load = async () => {
       try {
@@ -78,13 +78,6 @@ function SalonRequest() {
     }
   };
 
-  // DEMO ONLY: stands in for the salon owner's app
-  const demoAnswer = async (status) => {
-    await updateDoc(doc(db, "appointment", appointmentId), {
-      request_status: status,
-    });
-  };
-
   const tryAnother = () => {
     setRequested(null);
     setRequestStatus("");
@@ -96,6 +89,7 @@ function SalonRequest() {
       <main className="home-container">
         <h1>Request Accepted</h1>
         <section className="selection-card">
+          <Pic name={requested.id} fallback="salon1" className="salon-photo" />
           <p className="success-text">{requested.name} has accepted your request.</p>
           <p className="salon-line"><b>Contact:</b> {requested.contact}</p>
           <p className="salon-line"><b>Location:</b> {requested.address}</p>
@@ -136,17 +130,17 @@ function SalonRequest() {
       <main className="home-container">
         <h1>Request Sent</h1>
         <section className="selection-card">
+          <Pic name={requested.id} fallback="salon1" className="salon-photo" />
           <p className="timer-text">
             Waiting for {requested.name} to accept your request...
           </p>
-
-          <div className="demo-box">
-            <small>Demo only (salon owner side):</small>
-            <button onClick={() => demoAnswer("AC")}>Accept request</button>
-            <button className="back-button" onClick={() => demoAnswer("RJ")}>
-              Reject request
-            </button>
-          </div>
+          <p className="timer-text">
+            This page updates by itself when the salon answers. You can also
+            check later in My orders.
+          </p>
+          <button className="back-button" onClick={() => navigate("/orders")}>
+            Go to My orders
+          </button>
         </section>
       </main>
     );
@@ -168,11 +162,22 @@ function SalonRequest() {
 
         {salons.map((salon) => (
           <div key={salon.id} className="salon-option">
+            <Pic name={salon.id} fallback="salon1" className="salon-photo" />
             <h3>{salon.name}</h3>
             <p>{salon.type} · {salon.distance} · {salon.area}</p>
 
             {openId === salon.id && (
               <div className="salon-details">
+                <div className="chair-row">
+                  <figure>
+                    <Pic name="chair-1" />
+                    Chair Photo 1
+                  </figure>
+                  <figure>
+                    <Pic name="chair-2" />
+                    Chair Photo 2
+                  </figure>
+                </div>
                 <p><b>Contact:</b> {salon.contact}</p>
                 <p><b>Location:</b> {salon.address}</p>
               </div>

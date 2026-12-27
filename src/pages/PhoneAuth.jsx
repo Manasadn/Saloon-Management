@@ -7,8 +7,66 @@ import { auth, db } from "../firebase";
 const MAX_RESEND = 4;
 const OTP_SECONDS = 300; // 5 minutes
 
+function OtpBoxes({ value, onChange }) {
+  const refs = useRef([]);
+  const digits = Array.from({ length: 6 }, (_, i) => value[i] || "");
+
+  const update = (i, ch) => {
+    const next = [...digits];
+    next[i] = ch;
+    onChange(next.join(""));
+  };
+
+  const handleChange = (i, e) => {
+    const ch = e.target.value.replace(/\D/g, "").slice(-1);
+    if (!ch) return;
+    update(i, ch);
+    if (i < 5) refs.current[i + 1]?.focus();
+  };
+
+  const handleKeyDown = (i, e) => {
+    if (e.key === "Backspace") {
+      if (digits[i]) {
+        update(i, "");
+      } else if (i > 0) {
+        update(i - 1, "");
+        refs.current[i - 1]?.focus();
+      }
+    }
+  };
+
+  const handlePaste = (e) => {
+    const text = e.clipboardData.getData("text").replace(/\D/g, "").slice(0, 6);
+    if (!text) return;
+    e.preventDefault();
+    onChange(text);
+    refs.current[Math.min(text.length, 5)]?.focus();
+  };
+
+  return (
+    <div className="otp-boxes" onPaste={handlePaste}>
+      {digits.map((d, i) => (
+        <span key={i} className="otp-slot">
+          <input
+            ref={(el) => (refs.current[i] = el)}
+            className="otp-box"
+            type="tel"
+            inputMode="numeric"
+            maxLength={1}
+            value={d}
+            onChange={(e) => handleChange(i, e)}
+            onKeyDown={(e) => handleKeyDown(i, e)}
+          />
+          {i === 2 && <span className="otp-dash">-</span>}
+        </span>
+      ))}
+    </div>
+  );
+}
+
 function PhoneAuth() {
   const navigate = useNavigate();
+  const [signUpMode, setSignUpMode] = useState(false);
   const [mobile, setMobile] = useState("");
   const [otp, setOtp] = useState("");
   const [confirmation, setConfirmation] = useState(null);
@@ -31,7 +89,6 @@ function PhoneAuth() {
     if (box) box.innerHTML = "";
   };
 
-  // Clean up the reCAPTCHA when the page is closed or reloaded
   useEffect(() => {
     return () => clearVerifier();
   }, []);
@@ -70,7 +127,6 @@ function PhoneAuth() {
     try {
       setLoading(true);
 
-      // Always start with a fresh reCAPTCHA
       clearVerifier();
       verifierRef.current = new RecaptchaVerifier(auth, "recaptcha-container", {
         size: "invisible",
@@ -175,58 +231,70 @@ function PhoneAuth() {
 
   return (
     <main className="home-container">
-      <h1>Login</h1>
-      <p>Enter your mobile number to continue.</p>
+      <h1>{signUpMode ? "Sign up" : "Login"}</h1>
+      <p>
+        {signUpMode
+          ? "New here? Enter your mobile number. You will fill in your details after the OTP."
+          : "Enter your mobile number to continue."}
+      </p>
 
       <section className="selection-card">
-        <h2>Phone Authentication</h2>
-
-        <label>Mobile Number</label>
-        <div className="phone-row">
-          <span className="phone-prefix">+91</span>
-          <input
-            type="tel"
-            className="field-input"
-            placeholder="Enter 10 digit mobile number"
-            value={mobile}
-            maxLength={10}
-            disabled={!!confirmation}
-            onChange={(e) => setMobile(e.target.value.replace(/\D/g, ""))}
-          />
-        </div>
+        <h2>{confirmation ? "Enter your otp" : "Phone Authentication"}</h2>
 
         {!confirmation ? (
-          <button onClick={() => sendOtp(false)} disabled={loading}>
-            {loading ? "Sending..." : "Send OTP"}
-          </button>
+          <>
+            <label>Mobile Number</label>
+            <div className="phone-row">
+              <span className="phone-prefix">+91</span>
+              <input
+                type="tel"
+                className="field-input"
+                placeholder="mobile number"
+                value={mobile}
+                maxLength={10}
+                onChange={(e) => setMobile(e.target.value.replace(/\D/g, ""))}
+              />
+            </div>
+
+            <button onClick={() => sendOtp(false)} disabled={loading}>
+              {loading ? "Sending..." : "Send OTP"}
+            </button>
+
+            <p className="switch-line">
+              {signUpMode ? "Already have an account? " : "Don't have an account? "}
+              <button
+                className="link-btn"
+                onClick={() => {
+                  setSignUpMode(!signUpMode);
+                  setError("");
+                }}
+              >
+                {signUpMode ? "Log in" : "Sign up"}
+              </button>
+            </p>
+          </>
         ) : (
           <>
-            <label>Enter OTP</label>
-            <input
-              type="tel"
-              className="field-input otp-input"
-              placeholder="6 digit code"
-              value={otp}
-              maxLength={6}
-              onChange={(e) => setOtp(e.target.value.replace(/\D/g, ""))}
-            />
+            <p className="timer-text">Enter the code we send to +91 {mobile}</p>
+
+            <OtpBoxes value={otp} onChange={setOtp} />
 
             <p className="timer-text">
               {secondsLeft > 0
-                ? `Code expires in ${formatTime(secondsLeft)}`
+                ? `Code is expired in ${formatTime(secondsLeft)}`
                 : "Code has expired"}
             </p>
 
-            <button onClick={verifyOtp} disabled={loading}>
-              {loading ? "Verifying..." : "Verify"}
-            </button>
-
             <button
-              className="back-button"
+              className="link-btn resend-link"
               onClick={() => sendOtp(true)}
               disabled={loading || resendCount >= MAX_RESEND}
             >
-              Resend OTP ({MAX_RESEND - resendCount} left)
+              Resend ({MAX_RESEND - resendCount} left)
+            </button>
+
+            <button onClick={verifyOtp} disabled={loading}>
+              {loading ? "Verifying..." : "Verify"}
             </button>
 
             <button

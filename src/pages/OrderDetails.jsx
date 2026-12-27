@@ -27,44 +27,30 @@ function OrderDetails() {
     load();
   }, [id]);
 
-  const update = async (changes) => {
+  const handleCancel = async () => {
+    if (!window.confirm("Do you want to cancel this appointment?")) return;
     setError("");
     if (!navigator.onLine) {
       setError("Mobile not connected to internet");
-      return false;
+      return;
     }
     try {
       setBusy(true);
       await updateDoc(doc(db, "appointment", id), {
-        ...changes,
+        order_status: "CA",
+        cancelled_at: serverTimestamp(),
         modified_by: auth.currentUser.uid,
         modified_at: serverTimestamp(),
       });
-      setO((prev) => ({ ...prev, ...changes }));
-      return true;
+      setO((prev) => ({ ...prev, order_status: "CA" }));
+      alert("Your appointment has been cancelled");
     } catch (err) {
       console.error(err);
       setError("Error: " + err.message);
-      return false;
     } finally {
       setBusy(false);
     }
   };
-
-  const handleCancel = async () => {
-    if (!window.confirm("Do you want to cancel this appointment?")) return;
-    const ok = await update({ order_status: "CA", cancelled_at: serverTimestamp() });
-    if (ok) alert("Your appointment has been cancelled");
-  };
-
-  // DEMO ONLY: stands in for the stylist's app
-  const demoOffer = () => {
-    const tomorrow = new Date(Date.now() + 86400000).toISOString().split("T")[0];
-    update({ reschedule_offer: { date: tomorrow, time: "11:00" } });
-  };
-
-  // DEMO ONLY: stands in for the salon marking the service as done
-  const demoComplete = () => update({ order_status: "CP" });
 
   if (loading) {
     return (
@@ -186,18 +172,6 @@ function OrderDetails() {
           <button className="danger-btn" onClick={handleCancel} disabled={busy}>
             {busy ? "Please wait..." : "Cancel appointment"}
           </button>
-        )}
-
-        {isOpen && (
-          <div className="demo-box">
-            <small>Demo only (stylist and salon side):</small>
-            <button className="back-button" onClick={demoOffer} disabled={busy}>
-              Stylist sends reschedule offer
-            </button>
-            <button className="back-button" onClick={demoComplete} disabled={busy}>
-              Mark service completed
-            </button>
-          </div>
         )}
 
         <button className="back-button" onClick={() => navigate("/orders")}>

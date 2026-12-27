@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, Link } from "react-router-dom";
 import { onAuthStateChanged } from "firebase/auth";
 import { doc, setDoc, serverTimestamp } from "firebase/firestore";
 import { auth, db } from "../firebase";
@@ -8,7 +8,8 @@ function Registration() {
   const navigate = useNavigate();
   const [user, setUser] = useState(null);
   const [checking, setChecking] = useState(true);
-  const [name, setName] = useState("");
+  const [firstName, setFirstName] = useState("");
+  const [lastName, setLastName] = useState("");
   const [age, setAge] = useState("");
   const [gender, setGender] = useState("");
   const [agree, setAgree] = useState(false);
@@ -32,13 +33,17 @@ function Registration() {
       setError("Mobile not connected to internet");
       return;
     }
-    if (!name.trim() || !age || !gender) {
+    if (!firstName.trim() || !lastName.trim() || !age || !gender) {
       setError("Please fill name, age, gender");
       return;
     }
-    // 3 to 20 letters (spaces allowed between words)
-    if (!/^[A-Za-z ]{3,20}$/.test(name.trim())) {
-      setError("Name should contain only letters (3 to 20 characters)");
+    // first name 3 to 20 letters, last name 1 to 20 letters (assumption)
+    if (!/^[A-Za-z]{3,20}$/.test(firstName.trim())) {
+      setError("First name should contain only letters (3 to 20 characters)");
+      return;
+    }
+    if (!/^[A-Za-z ]{1,20}$/.test(lastName.trim())) {
+      setError("Last name should contain only letters (up to 20 characters)");
       return;
     }
     const ageNumber = Number(age);
@@ -56,7 +61,9 @@ function Registration() {
       await setDoc(
         doc(db, "customer", user.uid),
         {
-          name: name.trim(),
+          first_name: firstName.trim(),
+          last_name: lastName.trim(),
+          name: `${firstName.trim()} ${lastName.trim()}`,
           age: ageNumber,
           gender,
           status: "AA",
@@ -76,6 +83,9 @@ function Registration() {
     }
   };
 
+  const socialSoon = () =>
+    setError("Social sign up is not available in this version. Please use your mobile number.");
+
   if (checking) return null;
 
   return (
@@ -84,23 +94,36 @@ function Registration() {
       <p>Tell us a little about yourself.</p>
 
       <section className="selection-card">
-        <h2>Registration</h2>
-
-        <label>Name</label>
-        <input
-          type="text"
-          className="field-input"
-          placeholder="Enter your name"
-          value={name}
-          maxLength={20}
-          onChange={(e) => setName(e.target.value.replace(/[^A-Za-z ]/g, ""))}
-        />
+        <div className="name-row">
+          <div>
+            <label>First name</label>
+            <input
+              type="text"
+              className="field-input"
+              placeholder="Input first name"
+              value={firstName}
+              maxLength={20}
+              onChange={(e) => setFirstName(e.target.value.replace(/[^A-Za-z]/g, ""))}
+            />
+          </div>
+          <div>
+            <label>Last name</label>
+            <input
+              type="text"
+              className="field-input"
+              placeholder="Input last name"
+              value={lastName}
+              maxLength={20}
+              onChange={(e) => setLastName(e.target.value.replace(/[^A-Za-z ]/g, ""))}
+            />
+          </div>
+        </div>
 
         <label>Age</label>
         <input
           type="tel"
           className="field-input"
-          placeholder="Enter your age"
+          placeholder="Age"
           value={age}
           maxLength={3}
           onChange={(e) => setAge(e.target.value.replace(/\D/g, ""))}
@@ -108,7 +131,7 @@ function Registration() {
 
         <label>Gender</label>
         <select value={gender} onChange={(e) => setGender(e.target.value)}>
-          <option value="">Select gender</option>
+          <option value="">Gender</option>
           <option value="Male">Male</option>
           <option value="Female">Female</option>
           <option value="Other">Other</option>
@@ -120,12 +143,28 @@ function Registration() {
             checked={agree}
             onChange={(e) => setAgree(e.target.checked)}
           />
-          <span>I agree with the Terms of Use &amp; Privacy Policy</span>
+          <span>
+            By signing up, I agree with the{" "}
+            <span className="orange-text">Terms of Use</span> &amp;{" "}
+            <span className="orange-text">Privacy Policy</span>
+          </span>
         </label>
 
         <button onClick={handleRegister} disabled={loading}>
           {loading ? "Saving..." : "Sign up"}
         </button>
+
+        <p className="switch-line">
+          Already have an account? <Link className="orange-text" to="/login">Log in</Link>
+        </p>
+
+        <div className="or-line"><span>OR</span></div>
+
+        <div className="social-row">
+          <button className="social-btn google" onClick={socialSoon} aria-label="Google">G</button>
+          <button className="social-btn facebook" onClick={socialSoon} aria-label="Facebook">f</button>
+          <button className="social-btn apple" onClick={socialSoon} aria-label="Apple">A</button>
+        </div>
 
         {error && <p className="error-text">{error}</p>}
       </section>
