@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState } from "react";
 import {
   collection,
   query,
@@ -32,7 +32,7 @@ function AppointmentRow({ o, onChange }) {
         modified_by: auth.currentUser.uid,
         modified_at: serverTimestamp(),
       });
-      await onChange();
+      onChange();
     } catch (err) {
       console.error(err);
       setError("Error: " + err.message);
@@ -106,32 +106,32 @@ function StylistPanel({ staff }) {
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-
-  const load = useCallback(async () => {
-    try {
-      const q = query(
-        collection(db, "appointment"),
-        where("stylist_id", "==", staff.stylist_id)
-      );
-      const snap = await getDocs(q);
-      const list = snap.docs
-        .map((d) => ({ id: d.id, ...d.data() }))
-        .filter((o) => o.order_status !== "CP" && o.order_status !== "CA");
-      list.sort((a, b) =>
-        (a.appointment_date || "").localeCompare(b.appointment_date || "")
-      );
-      setOrders(list);
-    } catch (err) {
-      console.error(err);
-      setError("Error: " + err.message);
-    } finally {
-      setLoading(false);
-    }
-  }, [staff.stylist_id]);
+  const [refresh, setRefresh] = useState(0);
 
   useEffect(() => {
+    const load = async () => {
+      try {
+        const q = query(
+          collection(db, "appointment"),
+          where("stylist_id", "==", staff.stylist_id)
+        );
+        const snap = await getDocs(q);
+        const list = snap.docs
+          .map((d) => ({ id: d.id, ...d.data() }))
+          .filter((o) => o.order_status !== "CP" && o.order_status !== "CA");
+        list.sort((a, b) =>
+          (a.appointment_date || "").localeCompare(b.appointment_date || "")
+        );
+        setOrders(list);
+      } catch (err) {
+        console.error(err);
+        setError("Error: " + err.message);
+      } finally {
+        setLoading(false);
+      }
+    };
     load();
-  }, [load]);
+  }, [staff.stylist_id, refresh]);
 
   return (
     <main className="home-container">
@@ -139,7 +139,7 @@ function StylistPanel({ staff }) {
       <p>{staff.name}</p>
 
       <section className="selection-card request-card">
-        <button className="back-button" onClick={load}>
+        <button className="back-button" onClick={() => setRefresh((r) => r + 1)}>
           Refresh
         </button>
 
@@ -150,7 +150,11 @@ function StylistPanel({ staff }) {
         )}
 
         {orders.map((o) => (
-          <AppointmentRow key={o.id} o={o} onChange={load} />
+          <AppointmentRow
+            key={o.id}
+            o={o}
+            onChange={() => setRefresh((r) => r + 1)}
+          />
         ))}
       </section>
     </main>
