@@ -168,7 +168,7 @@ function OrderDetails() {
           </button>
         )}
 
-        {isOpen && (
+        {isOpen && o.order_status !== "IN" && (
           <button className="danger-btn" onClick={handleCancel} disabled={busy}>
             {busy ? "Please wait..." : "Cancel appointment"}
           </button>

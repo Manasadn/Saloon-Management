@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState } from "react";
 import {
   collection,
   query,
@@ -11,35 +11,68 @@ import {
 import { auth, db } from "../firebase";
 import { getStatus } from "../utils/orderStatus";
 
+function RequestCard({ o, showButtons, busyId, onAnswer }) {
+  const st = getStatus(o);
+  return (
+    <div className="order-card">
+      <div className="order-top">
+        <h3>{(o.services || []).join(", ")}</h3>
+        <span className={`status-badge ${st.cls}`}>{st.label}</span>
+      </div>
+      <p>Stylist: {o.stylist_name}</p>
+      <p>
+        {o.appointment_date} · {o.appointment_time} · Rs {o.total_price}
+      </p>
+      <p>
+        {o.main_category} · {o.sub_category}
+      </p>
+      {showButtons && (
+        <div className="salon-actions">
+          <button onClick={() => onAnswer(o.id, "AC")} disabled={busyId === o.id}>
+            Accept
+          </button>
+          <button
+            className="danger-btn"
+            onClick={() => onAnswer(o.id, "RJ")}
+            disabled={busyId === o.id}
+          >
+            Reject
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
 function OwnerRequests({ staff }) {
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState("");
   const [error, setError] = useState("");
-
-  const load = useCallback(async () => {
-    try {
-      const q = query(
-        collection(db, "appointment"),
-        where("salon_id", "==", staff.salon_id)
-      );
-      const snap = await getDocs(q);
-      const list = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
-      list.sort((a, b) =>
-        (a.appointment_date || "").localeCompare(b.appointment_date || "")
-      );
-      setOrders(list);
-    } catch (err) {
-      console.error(err);
-      setError("Error: " + err.message);
-    } finally {
-      setLoading(false);
-    }
-  }, [staff.salon_id]);
+  const [refresh, setRefresh] = useState(0);
 
   useEffect(() => {
+    const load = async () => {
+      try {
+        const q = query(
+          collection(db, "appointment"),
+          where("salon_id", "==", staff.salon_id)
+        );
+        const snap = await getDocs(q);
+        const list = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+        list.sort((a, b) =>
+          (a.appointment_date || "").localeCompare(b.appointment_date || "")
+        );
+        setOrders(list);
+      } catch (err) {
+        console.error(err);
+        setError("Error: " + err.message);
+      } finally {
+        setLoading(false);
+      }
+    };
     load();
-  }, [load]);
+  }, [staff.salon_id, refresh]);
 
   const answer = async (id, status) => {
     setError("");
@@ -54,7 +87,7 @@ function OwnerRequests({ staff }) {
         modified_by: auth.currentUser.uid,
         modified_at: serverTimestamp(),
       });
-      await load();
+      setRefresh((r) => r + 1);
     } catch (err) {
       console.error(err);
       setError("Error: " + err.message);
@@ -69,46 +102,13 @@ function OwnerRequests({ staff }) {
     (o) => o.request_status === "AC" || o.request_status === "RJ"
   );
 
-  const Card = ({ o, showButtons }) => {
-    const st = getStatus(o);
-    return (
-      <div className="order-card">
-        <div className="order-top">
-          <h3>{(o.services || []).join(", ")}</h3>
-          <span className={`status-badge ${st.cls}`}>{st.label}</span>
-        </div>
-        <p>Stylist: {o.stylist_name}</p>
-        <p>
-          {o.appointment_date} · {o.appointment_time} · Rs {o.total_price}
-        </p>
-        <p>
-          {o.main_category} · {o.sub_category}
-        </p>
-        {showButtons && (
-          <div className="salon-actions">
-            <button onClick={() => answer(o.id, "AC")} disabled={busyId === o.id}>
-              Accept
-            </button>
-            <button
-              className="danger-btn"
-              onClick={() => answer(o.id, "RJ")}
-              disabled={busyId === o.id}
-            >
-              Reject
-            </button>
-          </div>
-        )}
-      </div>
-    );
-  };
-
   return (
     <main className="home-container">
       <h1>Salon Requests</h1>
       <p>{staff.name}</p>
 
       <section className="selection-card request-card">
-        <button className="back-button" onClick={load}>
+        <button className="back-button" onClick={() => setRefresh((r) => r + 1)}>
           Refresh
         </button>
 
@@ -120,7 +120,7 @@ function OwnerRequests({ staff }) {
           <p className="timer-text">No new requests</p>
         )}
         {newRequests.map((o) => (
-          <Card key={o.id} o={o} showButtons />
+          <RequestCard key={o.id} o={o} showButtons busyId={busyId} onAnswer={answer} />
         ))}
 
         <h2 className="booking-title">Answered ({answered.length})</h2>
@@ -128,7 +128,13 @@ function OwnerRequests({ staff }) {
           <p className="timer-text">Nothing answered yet</p>
         )}
         {answered.map((o) => (
-          <Card key={o.id} o={o} showButtons={false} />
+          <RequestCard
+            key={o.id}
+            o={o}
+            showButtons={false}
+            busyId={busyId}
+            onAnswer={answer}
+          />
         ))}
       </section>
     </main>

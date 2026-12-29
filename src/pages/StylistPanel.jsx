@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState } from "react";
 import {
   collection,
   query,
@@ -32,7 +32,7 @@ function AppointmentRow({ o, onChange }) {
         modified_by: auth.currentUser.uid,
         modified_at: serverTimestamp(),
       });
-      await onChange();
+      onChange();
     } catch (err) {
       console.error(err);
       setError("Error: " + err.message);
@@ -53,6 +53,8 @@ function AppointmentRow({ o, onChange }) {
     save({ reschedule_offer: { date, time } });
   };
 
+  const accepted = o.request_status === "AC";
+
   return (
     <div className="order-card">
       <div className="order-top">
@@ -69,34 +71,51 @@ function AppointmentRow({ o, onChange }) {
         </p>
       )}
 
-      <label>Reschedule offer</label>
-      <input
-        type="date"
-        className="field-input"
-        min={today}
-        value={date}
-        onChange={(e) => setDate(e.target.value)}
-      />
-      <input
-        type="time"
-        className="field-input"
-        value={time}
-        onChange={(e) => setTime(e.target.value)}
-      />
+      {o.order_status !== "IN" && (
+        <>
+          <label>Reschedule offer</label>
+          <input
+            type="date"
+            className="field-input"
+            min={today}
+            value={date}
+            onChange={(e) => setDate(e.target.value)}
+          />
+          <input
+            type="time"
+            className="field-input"
+            value={time}
+            onChange={(e) => setTime(e.target.value)}
+          />
+        </>
+      )}
+
       <div className="salon-actions">
-        <button onClick={sendOffer} disabled={busy}>
-          Send offer
-        </button>
-        {o.request_status === "AC" && (
+        {o.order_status !== "IN" && (
+          <button onClick={sendOffer} disabled={busy}>
+            Send offer
+          </button>
+        )}
+        {accepted && o.order_status !== "IN" && (
           <button
             className="back-button"
-            onClick={() => save({ order_status: "CP" })}
+            onClick={() => save({ order_status: "IN" })}
             disabled={busy}
           >
+            Start service
+          </button>
+        )}
+        {accepted && o.order_status === "IN" && (
+          <button onClick={() => save({ order_status: "CP" })} disabled={busy}>
             Mark completed
           </button>
         )}
       </div>
+      {!accepted && (
+        <p className="timer-text">
+          Start service appears after the salon accepts this booking.
+        </p>
+      )}
       {error && <p className="error-text">{error}</p>}
     </div>
   );
@@ -106,32 +125,32 @@ function StylistPanel({ staff }) {
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-
-  const load = useCallback(async () => {
-    try {
-      const q = query(
-        collection(db, "appointment"),
-        where("stylist_id", "==", staff.stylist_id)
-      );
-      const snap = await getDocs(q);
-      const list = snap.docs
-        .map((d) => ({ id: d.id, ...d.data() }))
-        .filter((o) => o.order_status !== "CP" && o.order_status !== "CA");
-      list.sort((a, b) =>
-        (a.appointment_date || "").localeCompare(b.appointment_date || "")
-      );
-      setOrders(list);
-    } catch (err) {
-      console.error(err);
-      setError("Error: " + err.message);
-    } finally {
-      setLoading(false);
-    }
-  }, [staff.stylist_id]);
+  const [refresh, setRefresh] = useState(0);
 
   useEffect(() => {
+    const load = async () => {
+      try {
+        const q = query(
+          collection(db, "appointment"),
+          where("stylist_id", "==", staff.stylist_id)
+        );
+        const snap = await getDocs(q);
+        const list = snap.docs
+          .map((d) => ({ id: d.id, ...d.data() }))
+          .filter((o) => o.order_status !== "CP" && o.order_status !== "CA");
+        list.sort((a, b) =>
+          (a.appointment_date || "").localeCompare(b.appointment_date || "")
+        );
+        setOrders(list);
+      } catch (err) {
+        console.error(err);
+        setError("Error: " + err.message);
+      } finally {
+        setLoading(false);
+      }
+    };
     load();
-  }, [load]);
+  }, [staff.stylist_id, refresh]);
 
   return (
     <main className="home-container">
@@ -139,7 +158,7 @@ function StylistPanel({ staff }) {
       <p>{staff.name}</p>
 
       <section className="selection-card request-card">
-        <button className="back-button" onClick={load}>
+        <button className="back-button" onClick={() => setRefresh((r) => r + 1)}>
           Refresh
         </button>
 
@@ -150,7 +169,11 @@ function StylistPanel({ staff }) {
         )}
 
         {orders.map((o) => (
-          <AppointmentRow key={o.id} o={o} onChange={load} />
+          <AppointmentRow
+            key={o.id}
+            o={o}
+            onChange={() => setRefresh((r) => r + 1)}
+          />
         ))}
       </section>
     </main>
