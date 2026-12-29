@@ -1,12 +1,15 @@
 import { useEffect, useState } from "react";
 import { useLocation, useNavigate, Navigate } from "react-router-dom";
-import { doc, getDoc, updateDoc, deleteField } from "firebase/firestore";
-import { db } from "../firebase";
+import { doc, getDoc, updateDoc, deleteField, serverTimestamp } from "firebase/firestore";
+import { auth, db } from "../firebase";
+import { getOrCreateChat } from "../utils/chat";
 
 function Reschedule() {
   const navigate = useNavigate();
   const { state } = useLocation();
   const [appt, setAppt] = useState(null);
+  const [distance, setDistance] = useState("");
+  const [phone, setPhone] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
@@ -15,8 +18,23 @@ function Reschedule() {
   useEffect(() => {
     if (!appointmentId) return;
     const load = async () => {
-      const snap = await getDoc(doc(db, "appointment", appointmentId));
-      if (snap.exists()) setAppt(snap.data());
+      try {
+        const snap = await getDoc(doc(db, "appointment", appointmentId));
+        if (!snap.exists()) return;
+        const data = snap.data();
+        setAppt(data);
+        if (data.salon_id) {
+          const s = await getDoc(doc(db, "salon", data.salon_id));
+          if (s.exists()) setDistance(s.data().distance || "");
+        }
+        if (data.stylist_id) {
+          const st = await getDoc(doc(db, "stylist", data.stylist_id));
+          if (st.exists()) setPhone(st.data().phone || "");
+        }
+      } catch (err) {
+        console.error(err);
+        setError("Error: " + err.message);
+      }
     };
     load();
   }, [appointmentId]);
@@ -38,6 +56,8 @@ function Reschedule() {
         appointment_date: offer.date,
         appointment_time: offer.time,
         reschedule_offer: deleteField(),
+        modified_by: auth.currentUser.uid,
+        modified_at: serverTimestamp(),
       });
       alert("Your appointment is rescheduled successfully");
       navigate("/orders");
@@ -46,6 +66,29 @@ function Reschedule() {
       setError("Error: " + err.message);
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleCall = () => {
+    if (!phone) {
+      setError("The stylist's phone number is not available yet.");
+      return;
+    }
+    window.location.href = `tel:${phone}`;
+  };
+
+  const handleChat = async () => {
+    setError("");
+    if (!navigator.onLine) {
+      setError("Mobile not connected to internet");
+      return;
+    }
+    try {
+      const chatId = await getOrCreateChat(appt.stylist_id, appt.stylist_name);
+      navigate(`/chat/${chatId}`);
+    } catch (err) {
+      console.error(err);
+      setError("Error: " + err.message);
     }
   };
 
@@ -58,31 +101,26 @@ function Reschedule() {
           <p className="timer-text">There is no reschedule offer for this appointment.</p>
         ) : (
           <>
-            <p className="salon-line"><b>Stylist:</b> {appt.stylist_name}</p>
-            <p className="salon-line"><b>Services:</b> {(appt.services || []).join(", ")}</p>
-            <p className="salon-line">
-              <b>Current:</b> {appt.appointment_date} · {appt.appointment_time}
-            </p>
-            <p className="success-text">
-              Offered: {offer.date} · {offer.time}
+            <div className="resched-row">{appt.stylist_name}</div>
+            {(appt.services || []).map((s, i) => (
+              <div key={i} className="resched-row">{s}</div>
+            ))}
+            <div className="resched-row">
+              Distance{distance ? `: ${distance}` : ": not available"}
+            </div>
+            <div className="resched-row">
+              Services (Date &amp; Time): {offer.date} · {offer.time}
+            </div>
+            <p className="timer-text">
+              Current booking: {appt.appointment_date} · {appt.appointment_time}
             </p>
 
             <button onClick={handleConfirm} disabled={loading}>
               {loading ? "Confirming..." : "Confirm"}
             </button>
             <div className="salon-actions">
-              <button
-                className="back-button"
-                onClick={() => alert("Call option will be connected later")}
-              >
-                Call
-              </button>
-              <button
-                className="back-button"
-                onClick={() => alert("Chat option will be connected later")}
-              >
-                Chat
-              </button>
+              <button className="back-button" onClick={handleCall}>📞 Call</button>
+              <button className="back-button" onClick={handleChat}>💬 Chat</button>
             </div>
           </>
         )}

@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useLocation, useNavigate, Navigate } from "react-router-dom";
 import { collection, addDoc, doc, getDoc, serverTimestamp } from "firebase/firestore";
 import { auth, db } from "../firebase";
+import { getOrCreateChat } from "../utils/chat";
 
 function ServiceRequest() {
   const navigate = useNavigate();
@@ -12,6 +13,7 @@ function ServiceRequest() {
   const [showAdd, setShowAdd] = useState(false);
   const [customerName, setCustomerName] = useState("");
   const [address, setAddress] = useState("");
+  const [loc, setLoc] = useState({});
   const [editAddress, setEditAddress] = useState(false);
   const [date, setDate] = useState("");
   const [time, setTime] = useState("");
@@ -32,8 +34,14 @@ function ServiceRequest() {
         }
         const cSnap = await getDoc(doc(db, "customer", auth.currentUser.uid));
         if (cSnap.exists()) {
-          setCustomerName(cSnap.data().name || "");
-          setAddress(cSnap.data().location || "");
+          const c = cSnap.data();
+          setCustomerName(c.name || "");
+          setAddress(c.location || "");
+          setLoc({
+            state_id: c.state_id || "",
+            city_id: c.city_id || "",
+            area_id: c.area_id || "",
+          });
         }
       } catch (err) {
         console.error(err);
@@ -66,8 +74,19 @@ function ServiceRequest() {
     window.location.href = `tel:${stylistPhone}`;
   };
 
-  const handleChat = () => {
-    setError("Chat with the stylist will be added in the next update.");
+  const handleChat = async () => {
+    setError("");
+    if (!navigator.onLine) {
+      setError("Mobile not connected to internet");
+      return;
+    }
+    try {
+      const chatId = await getOrCreateChat(stylistId, state.stylist);
+      navigate(`/chat/${chatId}`);
+    } catch (err) {
+      console.error(err);
+      setError("Error: " + err.message);
+    }
   };
 
   const handleRequest = async () => {
@@ -105,6 +124,9 @@ function ServiceRequest() {
         services: chosen.map((s) => s.name),
         total_price: total,
         service_address: address.trim(),
+        state_id: loc.state_id || "",
+        city_id: loc.city_id || "",
+        area_id: loc.area_id || "",
         appointment_date: date,
         appointment_time: time,
         created_by: auth.currentUser.uid,

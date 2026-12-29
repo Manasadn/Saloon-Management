@@ -12,6 +12,7 @@ import AuthShell from "./components/AuthShell";
 import Home from "./pages/Home";
 import SubCategories from "./pages/SubCategories";
 import Inbox from "./pages/Inbox";
+import Chat from "./pages/Chat";
 import StylistSelection from "./pages/StylistSelection";
 import StylistDetails from "./pages/StylistDetails";
 import ServiceRequest from "./pages/ServiceRequest";
@@ -58,7 +59,11 @@ function App() {
   };
 
   const isAuthPage = ["/login", "/register"].includes(pathname);
-  const showBottomNav = loggedIn && role === "customer" && !isAuthPage;
+  const showBottomNav =
+    loggedIn &&
+    role === "customer" &&
+    !isAuthPage &&
+    !pathname.startsWith("/chat");
 
   return (
     <div className="app">
@@ -70,7 +75,10 @@ function App() {
               <Link className="nav-link" to="/owner">Requests</Link>
             )}
             {loggedIn && role === "stylist" && (
-              <Link className="nav-link" to="/stylist-panel">My appointments</Link>
+              <>
+                <Link className="nav-link" to="/stylist-panel">My appointments</Link>
+                <Link className="nav-link" to="/stylist-inbox">Messages</Link>
+              </>
             )}
             {loggedIn && (
               <button className="logout-btn" onClick={handleLogout}>
@@ -87,6 +95,7 @@ function App() {
         <Route path="/" element={protect(<Home />)} />
         <Route path="/subcategories" element={protect(<SubCategories />)} />
         <Route path="/inbox" element={protect(<Inbox />)} />
+        <Route path="/chat/:chatId" element={protect(<Chat />)} />
         <Route path="/stylists" element={protect(<StylistSelection />)} />
         <Route path="/stylist/:id" element={protect(<StylistDetails />)} />
         <Route path="/request" element={protect(<ServiceRequest />)} />
@@ -110,6 +119,14 @@ function App() {
           element={
             <StaffRoute role="stylist">
               <StylistPanel />
+            </StaffRoute>
+          }
+        />
+        <Route
+          path="/stylist-inbox"
+          element={
+            <StaffRoute role="stylist">
+              <Inbox />
             </StaffRoute>
           }
         />

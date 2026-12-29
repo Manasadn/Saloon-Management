@@ -2,9 +2,13 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { doc, getDoc, updateDoc, serverTimestamp } from "firebase/firestore";
 import { auth, db } from "../firebase";
-
-const MIN_LOCATION = 1; // your document says 50; change it here if your faculty needs that
-const MAX_LOCATION = 100;
+import LocationPicker from "../components/LocationPicker";
+import {
+  emptyLocation,
+  isLocationComplete,
+  locationToFields,
+  fieldsToLocation,
+} from "../utils/locations";
 
 function Profile() {
   const navigate = useNavigate();
@@ -12,7 +16,7 @@ function Profile() {
   const [name, setName] = useState("");
   const [age, setAge] = useState("");
   const [gender, setGender] = useState("");
-  const [location, setLocation] = useState("");
+  const [loc, setLoc] = useState(emptyLocation);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
@@ -24,7 +28,7 @@ function Profile() {
         setName(d.name || "");
         setAge(d.age ? String(d.age) : "");
         setGender(d.gender || "");
-        setLocation(d.location || "");
+        setLoc(fieldsToLocation(d));
       }
     };
     load();
@@ -36,7 +40,7 @@ function Profile() {
       setError("Mobile not connected to internet");
       return;
     }
-    if (!name.trim() || !age || !gender || !location.trim()) {
+    if (!name.trim() || !age || !gender || !isLocationComplete(loc)) {
       setError("you should fill the field");
       return;
     }
@@ -49,18 +53,18 @@ function Profile() {
       setError("Age you entered is invalid");
       return;
     }
-    if (location.trim().length < MIN_LOCATION || location.trim().length > MAX_LOCATION) {
-      setError(`Location should be ${MIN_LOCATION} to ${MAX_LOCATION} characters`);
-      return;
-    }
+
+    const parts = name.trim().split(/\s+/);
 
     try {
       setLoading(true);
       await updateDoc(doc(db, "customer", auth.currentUser.uid), {
         name: name.trim(),
+        first_name: parts[0],
+        last_name: parts.slice(1).join(" "),
         age: ageNumber,
         gender,
-        location: location.trim(),
+        ...locationToFields(loc),
         modified_by: auth.currentUser.uid,
         modified_at: serverTimestamp(),
       });
@@ -112,15 +116,7 @@ function Profile() {
           ))}
         </div>
 
-        <label>Location</label>
-        <input
-          className="field-input"
-          value={location}
-          disabled={!editing}
-          maxLength={MAX_LOCATION}
-          placeholder="Bengaluru, RR Nagar"
-          onChange={(e) => setLocation(e.target.value)}
-        />
+        <LocationPicker value={loc} onChange={setLoc} disabled={!editing} />
 
         {editing ? (
           <button onClick={handleSave} disabled={loading}>

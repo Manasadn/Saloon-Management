@@ -53,6 +53,8 @@ function AppointmentRow({ o, onChange }) {
     save({ reschedule_offer: { date, time } });
   };
 
+  const accepted = o.request_status === "AC";
+
   return (
     <div className="order-card">
       <div className="order-top">
@@ -69,34 +71,51 @@ function AppointmentRow({ o, onChange }) {
         </p>
       )}
 
-      <label>Reschedule offer</label>
-      <input
-        type="date"
-        className="field-input"
-        min={today}
-        value={date}
-        onChange={(e) => setDate(e.target.value)}
-      />
-      <input
-        type="time"
-        className="field-input"
-        value={time}
-        onChange={(e) => setTime(e.target.value)}
-      />
+      {o.order_status !== "IN" && (
+        <>
+          <label>Reschedule offer</label>
+          <input
+            type="date"
+            className="field-input"
+            min={today}
+            value={date}
+            onChange={(e) => setDate(e.target.value)}
+          />
+          <input
+            type="time"
+            className="field-input"
+            value={time}
+            onChange={(e) => setTime(e.target.value)}
+          />
+        </>
+      )}
+
       <div className="salon-actions">
-        <button onClick={sendOffer} disabled={busy}>
-          Send offer
-        </button>
-        {o.request_status === "AC" && (
+        {o.order_status !== "IN" && (
+          <button onClick={sendOffer} disabled={busy}>
+            Send offer
+          </button>
+        )}
+        {accepted && o.order_status !== "IN" && (
           <button
             className="back-button"
-            onClick={() => save({ order_status: "CP" })}
+            onClick={() => save({ order_status: "IN" })}
             disabled={busy}
           >
+            Start service
+          </button>
+        )}
+        {accepted && o.order_status === "IN" && (
+          <button onClick={() => save({ order_status: "CP" })} disabled={busy}>
             Mark completed
           </button>
         )}
       </div>
+      {!accepted && (
+        <p className="timer-text">
+          Start service appears after the salon accepts this booking.
+        </p>
+      )}
       {error && <p className="error-text">{error}</p>}
     </div>
   );

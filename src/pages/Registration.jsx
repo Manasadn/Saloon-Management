@@ -3,6 +3,8 @@ import { useNavigate, Link } from "react-router-dom";
 import { onAuthStateChanged } from "firebase/auth";
 import { doc, setDoc, serverTimestamp } from "firebase/firestore";
 import { auth, db } from "../firebase";
+import LocationPicker from "../components/LocationPicker";
+import { emptyLocation, isLocationComplete, locationToFields } from "../utils/locations";
 
 function Registration() {
   const navigate = useNavigate();
@@ -12,6 +14,7 @@ function Registration() {
   const [lastName, setLastName] = useState("");
   const [age, setAge] = useState("");
   const [gender, setGender] = useState("");
+  const [loc, setLoc] = useState(emptyLocation);
   const [agree, setAgree] = useState(false);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
@@ -37,7 +40,6 @@ function Registration() {
       setError("Please fill name, age, gender");
       return;
     }
-    // first name 3 to 20 letters, last name 1 to 20 letters (assumption)
     if (!/^[A-Za-z]{3,20}$/.test(firstName.trim())) {
       setError("First name should contain only letters (3 to 20 characters)");
       return;
@@ -49,6 +51,10 @@ function Registration() {
     const ageNumber = Number(age);
     if (!Number.isInteger(ageNumber) || ageNumber < 1 || ageNumber > 146) {
       setError("Age you entered is invalid");
+      return;
+    }
+    if (!isLocationComplete(loc)) {
+      setError("Please select your state, city and area");
       return;
     }
     if (!agree) {
@@ -66,6 +72,7 @@ function Registration() {
           name: `${firstName.trim()} ${lastName.trim()}`,
           age: ageNumber,
           gender,
+          ...locationToFields(loc),
           status: "AA",
           modified_by: user.uid,
           modified_at: serverTimestamp(),
@@ -136,6 +143,8 @@ function Registration() {
           <option value="Female">Female</option>
           <option value="Other">Other</option>
         </select>
+
+        <LocationPicker value={loc} onChange={setLoc} />
 
         <label className="agree-row">
           <input
