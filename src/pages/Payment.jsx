@@ -34,6 +34,7 @@ function Payment() {
       amount_paid: amount,
       amount_remaining: total - amount,
       payment_status: "PAID",
+      order_status: "SC",
       payment_id: paymentId,
       modified_by: auth.currentUser.uid,
       modified_at: serverTimestamp(),
