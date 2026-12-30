@@ -5,6 +5,9 @@ import { doc, getDoc, setDoc, serverTimestamp } from "firebase/firestore";
 import { auth, db } from "../firebase";
 import SocialButtons from "../components/SocialButtons";
 
+const staffHome = (role) =>
+  ({ admin: "/admin", salon_owner: "/owner" })[role] || "/stylist-panel";
+
 const MAX_RESEND = 4;
 const OTP_SECONDS = 300; // 5 minutes
 
@@ -190,7 +193,7 @@ function PhoneAuth() {
       if (staffSnap.exists()) {
         alert("You have completed phone authentication successfully");
         navigate(
-          staffSnap.data().role === "salon_owner" ? "/owner" : "/stylist-panel"
+          staffHome(staffSnap.data().role)
         );
         return;
       }
@@ -234,7 +237,7 @@ function PhoneAuth() {
     try {
       const staff = await getDoc(doc(db, "staff", user.uid));
       if (staff.exists()) {
-        navigate(staff.data().role === "salon_owner" ? "/owner" : "/stylist-panel");
+        navigate(staffHome(staff.data().role));
         return;
       }
       const snap = await getDoc(doc(db, "customer", user.uid));
