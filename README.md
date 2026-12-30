@@ -44,6 +44,7 @@ A web app where customers book salon services with a stylist, and salon owners a
 | Reschedule | Accept the new time offered by the stylist, call, or chat in the app |
 | Rating and review | Stars and a written review for a completed service |
 | Profile | View and edit photo, name, age, gender and location |
+|Admin|Logs in with phone and OTP, and can add or remove salon owners and stylists. The first admin is created in the Firebase console.|
 
 ### Salon owner
 Logs in with the same phone login and sees the requests for their salon, with **Accept** and **Reject** buttons.
