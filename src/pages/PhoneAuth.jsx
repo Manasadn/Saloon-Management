@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { RecaptchaVerifier, signInWithPhoneNumber } from "firebase/auth";
 import { doc, getDoc, setDoc, serverTimestamp } from "firebase/firestore";
 import { auth, db } from "../firebase";
+import SocialButtons from "../components/SocialButtons";
 
 const MAX_RESEND = 4;
 const OTP_SECONDS = 300; // 5 minutes
@@ -229,6 +230,21 @@ function PhoneAuth() {
     }
   };
 
+  const handleSocialLogin = async (user) => {
+    try {
+      const staff = await getDoc(doc(db, "staff", user.uid));
+      if (staff.exists()) {
+        navigate(staff.data().role === "salon_owner" ? "/owner" : "/stylist-panel");
+        return;
+      }
+      const snap = await getDoc(doc(db, "customer", user.uid));
+      navigate(snap.data()?.name ? "/" : "/register");
+    } catch (err) {
+      console.error(err);
+      setError("Error: " + err.message);
+    }
+  };
+
   return (
     <main className="home-container">
       <h1>{signUpMode ? "Sign up" : "Login"}</h1>
@@ -272,6 +288,8 @@ function PhoneAuth() {
                 {signUpMode ? "Log in" : "Sign up"}
               </button>
             </p>
+
+            <SocialButtons onDone={handleSocialLogin} onError={setError} />
           </>
         ) : (
           <>

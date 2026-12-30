@@ -15,15 +15,16 @@ A web app where customers book salon services with a stylist, and salon owners a
 | Harish |
 | Kotramma |
 | Raju |
-|Amaan|
+| Amaan |
+
 ## Tech stack
 
 | Part | Technology |
 |---|---|
 | Frontend | React 19, Vite, React Router |
-| Login | Firebase Authentication (phone number + OTP) |
+| Login | Firebase Authentication (phone number + OTP, and Google once linked) |
 | Database | Cloud Firestore |
-| Payment | Simulated (a gateway such as Razorpay can plug into the same screen) |
+| Payment | Razorpay Checkout when a key is set, otherwise simulated |
 
 ## Features
 
@@ -40,15 +41,15 @@ A web app where customers book salon services with a stylist, and salon owners a
 | Payment | Pay Now or Pay Advance (50%) |
 | My orders | Upcoming, Completed and Cancelled tabs with a status label on every order |
 | Order details | Services, payment, review, cancel appointment |
-| Reschedule | Accept the new time offered by the stylist |
+| Reschedule | Accept the new time offered by the stylist, call, or chat in the app |
 | Rating and review | Stars and a written review for a completed service |
-| Profile | View and edit name, age, gender and location |
+| Profile | View and edit photo, name, age, gender and location |
 
 ### Salon owner
 Logs in with the same phone login and sees the requests for their salon, with **Accept** and **Reject** buttons.
 
 ### Stylist
-Logs in with the same phone login, sees their appointments, can send a **reschedule offer** and mark a service as **completed**.
+Logs in with the same phone login, sees their appointments, can send a **reschedule offer**, chat with customers, and **start** and **complete** a service.
 
 ## Getting started
 
@@ -75,6 +76,8 @@ VITE_FIREBASE_PROJECT_ID=
 VITE_FIREBASE_STORAGE_BUCKET=
 VITE_FIREBASE_MESSAGING_SENDER_ID=
 VITE_FIREBASE_APP_ID=
+# Optional: without this, payment is simulated
+VITE_RAZORPAY_KEY_ID=
 ```
 
 The values come from the team's Firebase project. Ask Manasa for them privately. **Never upload the `.env` file to GitHub.**
@@ -95,11 +98,13 @@ Real SMS messages are not sent in development. The Firebase project has **test p
 
 | Collection | Holds |
 |---|---|
-| `customer` | One document per customer (ID is the login ID): name, age, gender, mobile number, status |
+| `customer` | One document per customer (ID is the login ID): name, age, gender, mobile number, photo, status |
 | `stylist` | Name, role, experience, rating, city, language, services, about, certifications, gallery |
 | `salon` | Name, type, area, contact, address |
 | `appointment` | One document per booking: customer, stylist, services, date, time, price, salon, request status, payment, rating |
 | `staff` | Salon owners and stylists: role plus the salon or stylist they manage |
+| `chats` | One chat per customer and stylist, with a `messages` subcollection |
+| `state`, `city`, `area` | Location lists for the dropdowns |
 
 ### Status codes
 
@@ -107,7 +112,7 @@ Real SMS messages are not sent in development. The Firebase project has **test p
 |---|---|---|
 | `status` | AA / IA | Active / Inactive |
 | `request_status` | RS / AC / RJ | Requested / Accepted / Rejected |
-| `order_status` | CP / CA | Completed / Cancelled |
+| `order_status` | SC / IN / CP / CA | Scheduled / In progress / Completed / Cancelled |
 | `payment_status` | PAID | Payment recorded |
 
 ## Security
@@ -117,7 +122,8 @@ Firestore rules make sure that:
 - a customer can read and change only their own profile and their own bookings
 - stylists and salons can be read by logged in users but not changed from the app
 - a salon owner can see and answer only the requests for their own salon
-- a stylist can see only their own appointments and change only the reschedule offer and the completed status
+- a stylist can see only their own appointments and change only the reschedule offer and the order status
+- a chat can be read only by its customer and its stylist
 
 ## Project structure
 
@@ -139,9 +145,9 @@ src/
 
 ## Known limitations
 
-- Payment is simulated. Live payments need a payment gateway account with business verification.
+- Payments are not verified on a server, so the recorded payment status cannot be fully trusted. Without a Razorpay key, payment is simulated.
 - The gallery shows text tiles. Real photos would need Firebase Storage.
-- The Call and Chat buttons on the reschedule screen are placeholders.
+- Google can be linked at sign up and then used to log in. The Facebook button is coded but not working because of unresolved Meta app settings. The Apple button needs a paid Apple Developer account and is not set up.
 - Salon owners and stylists are added by creating a `staff` document in the Firebase console, since there is no admin screen.
 
 ## Screens from the design document

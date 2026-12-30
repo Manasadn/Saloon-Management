@@ -17,6 +17,7 @@ function Profile() {
   const [age, setAge] = useState("");
   const [gender, setGender] = useState("");
   const [loc, setLoc] = useState(emptyLocation);
+  const [photo, setPhoto] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
@@ -26,6 +27,7 @@ function Profile() {
       if (snap.exists()) {
         const d = snap.data();
         setName(d.name || "");
+        setPhoto(d.photo || "");
         setAge(d.age ? String(d.age) : "");
         setGender(d.gender || "");
         setLoc(fieldsToLocation(d));
@@ -33,6 +35,25 @@ function Profile() {
     };
     load();
   }, []);
+
+  // Shrink to a 256px square so it fits easily inside the customer document
+  const handlePhoto = async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    setError("");
+    try {
+      const img = await createImageBitmap(file);
+      const side = Math.min(img.width, img.height);
+      const canvas = document.createElement("canvas");
+      canvas.width = canvas.height = 256;
+      canvas
+        .getContext("2d")
+        .drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 0, 0, 256, 256);
+      setPhoto(canvas.toDataURL("image/jpeg", 0.8));
+    } catch {
+      setError("Please choose a JPG or PNG image");
+    }
+  };
 
   const handleSave = async () => {
     setError("");
@@ -60,6 +81,7 @@ function Profile() {
       setLoading(true);
       await updateDoc(doc(db, "customer", auth.currentUser.uid), {
         name: name.trim(),
+        photo,
         first_name: parts[0],
         last_name: parts.slice(1).join(" "),
         age: ageNumber,
@@ -83,6 +105,18 @@ function Profile() {
       <h1>My Profile</h1>
 
       <section className="selection-card">
+        {photo ? (
+          <img className="avatar" src={photo} alt="Profile" />
+        ) : (
+          <div className="avatar" aria-hidden="true">👤</div>
+        )}
+        {editing && (
+          <>
+            <label>📷 Change photo</label>
+            <input type="file" accept="image/*" onChange={handlePhoto} />
+          </>
+        )}
+
         <label>Name</label>
         <input
           className="field-input"
