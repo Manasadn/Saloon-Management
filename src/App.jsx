@@ -6,6 +6,7 @@ import { auth, db } from "./firebase";
 import "./App.css";
 import "./theme.css";
 import ProtectedRoute from "./components/ProtectedRoute";
+import AdminPanel from "./pages/AdminPanel";
 import StaffRoute from "./components/StaffRoute";
 import BottomNav from "./components/BottomNav";
 import AuthShell from "./components/AuthShell";
@@ -71,6 +72,9 @@ function App() {
         <header className="navbar">
           <h2>SalonCare</h2>
           <div className="nav-right">
+            {loggedIn && role === "admin" && (
+              <Link className="nav-link" to="/admin">Admin</Link>
+            )}
             {loggedIn && role === "salon_owner" && (
               <Link className="nav-link" to="/owner">Requests</Link>
             )}
@@ -90,6 +94,14 @@ function App() {
       )}
 
       <Routes>
+        <Route
+          path="/admin"
+          element={
+            <StaffRoute role="admin">
+              <AdminPanel />
+            </StaffRoute>
+          }
+        />
         <Route path="/login" element={<AuthShell><PhoneAuth /></AuthShell>} />
         <Route path="/register" element={<AuthShell><Registration /></AuthShell>} />
         <Route path="/" element={protect(<Home />)} />
