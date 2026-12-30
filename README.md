@@ -146,7 +146,6 @@ src/
 ## Known limitations
 
 - Payments are not verified on a server, so the recorded payment status cannot be fully trusted. Without a Razorpay key, payment is simulated.
-- The gallery shows text tiles. Real photos would need Firebase Storage.
 - Google can be linked at sign up and then used to log in. The Facebook button is coded but not working because of unresolved Meta app settings. The Apple button needs a paid Apple Developer account and is not set up.
 - Salon owners and stylists are added by creating a `staff` document in the Firebase console, since there is no admin screen.
 
