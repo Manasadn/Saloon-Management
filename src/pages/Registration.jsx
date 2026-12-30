@@ -3,6 +3,7 @@ import { useNavigate, Link } from "react-router-dom";
 import { onAuthStateChanged } from "firebase/auth";
 import { doc, setDoc, serverTimestamp } from "firebase/firestore";
 import { auth, db } from "../firebase";
+import SocialButtons from "../components/SocialButtons";
 import LocationPicker from "../components/LocationPicker";
 import { emptyLocation, isLocationComplete, locationToFields } from "../utils/locations";
 
@@ -90,8 +91,13 @@ function Registration() {
     }
   };
 
-  const socialSoon = () =>
-    setError("Social sign up is not available in this version. Please use your mobile number.");
+  const handleLinked = (linkedUser, info) => {
+    const [first = "", ...rest] = (info?.displayName || "").split(" ");
+    const clean = (t) => t.replace(/[^A-Za-z]/g, "").slice(0, 20);
+    setFirstName((v) => v || clean(first));
+    setLastName((v) => v || clean(rest.join("")));
+    alert("Account linked. Next time you can use it to log in.");
+  };
 
   if (checking) return null;
 
@@ -167,13 +173,7 @@ function Registration() {
           Already have an account? <Link className="orange-text" to="/login">Log in</Link>
         </p>
 
-        <div className="or-line"><span>OR</span></div>
-
-        <div className="social-row">
-          <button className="social-btn google" onClick={socialSoon} aria-label="Google">G</button>
-          <button className="social-btn facebook" onClick={socialSoon} aria-label="Facebook">f</button>
-          <button className="social-btn apple" onClick={socialSoon} aria-label="Apple">A</button>
-        </div>
+        <SocialButtons link onDone={handleLinked} onError={setError} />
 
         {error && <p className="error-text">{error}</p>}
       </section>

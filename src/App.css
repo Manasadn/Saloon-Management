@@ -1086,3 +1086,4 @@ textarea.field-input {
 
 .bn-item span { font-size: 22px; }
 .bn-item.active { color: #a34f65; font-weight: 700; }
+.avatar { width: 96px; height: 96px; border-radius: 50%; object-fit: cover; margin: 0 auto; display: flex; align-items: center; justify-content: center; font-size: 48px; border: 2px solid currentColor; }
