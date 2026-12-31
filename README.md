@@ -22,39 +22,49 @@ A web app where customers book salon services with a stylist, and salon owners a
 | Part | Technology |
 |---|---|
 | Frontend | React 19, Vite, React Router |
-| Login | Firebase Authentication (phone number + OTP, and Google once linked) |
+| Login | Firebase Authentication: phone number with OTP. Google, Facebook and Apple can be linked to a phone account |
 | Database | Cloud Firestore |
-| Payment | Razorpay Checkout when a key is set, otherwise simulated |
+| Payment | Razorpay Checkout when a test key is set, otherwise a simulated payment |
+| Styling | Plain CSS (`App.css` and `theme.css`), Poppins and Playfair Display fonts |
 
 ## Features
 
 ### Customer
+
 | Screen | What it does |
 |---|---|
-| Login | Mobile number (+91, starts with 6 to 9, 10 digits) and a 6 digit OTP, 5 minute timer, resend limit of 4 |
-| Registration | Name (3 to 20 letters), age (1 to 146), gender |
-| Home | Offer banner, stylist search, main category (Men, Women, Child), sub category, popular stylists |
-| Stylist list | Stylists from the database, sorted by rating, with Sort by, City and Language filters |
-| Stylist details | Services, about, certifications and professional gallery |
-| Service request | Pick services, date and time, total price, send the request |
-| Salon request | Choose a salon, send the request, wait for the salon to accept |
+| Login and sign up | Mobile number (+91, starts with 6 to 9, 10 digits), a 6 box OTP, 5 minute timer, resend limit of 4 |
+| Registration | First name (3 to 20 letters), last name, age (1 to 146), gender, state, city and area, Terms checkbox. Google, Facebook and Apple buttons link a social account |
+| Home | Rotating offer banner, stylist search, categories (Men, Women, Children), a services grid, popular stylists, featured salons |
+| Subcategories | Picture tiles (Hair care, Body care, Beard care, Makeup). At least one must be chosen. The choice is saved |
+| Stylist list | Stylists from the database with photos, tags, and Sort by, City, Language and Country filters |
+| Stylist details | Services with checkboxes, brands, about, work gallery, certifications |
+| Service request | Selected services with **Add more**, service address with **Change address**, date and time, Call and Chat |
+| Salon request | Choose a salon (photo, chair photos, contact, location), send the request, wait for the answer |
 | Payment | Pay Now or Pay Advance (50%) |
 | My orders | Upcoming, Completed and Cancelled tabs with a status label on every order |
-| Order details | Services, payment, review, cancel appointment |
-| Reschedule | Accept the new time offered by the stylist, call, or chat in the app |
+| Order details | Services, payment, review, cancel appointment (until the service starts) |
+| Reschedule | Confirm the time offered by the stylist, see the salon distance, Call, Chat |
 | Rating and review | Stars and a written review for a completed service |
+| Inbox and chat | Live text chat with a stylist, with a list of all chats |
 | Profile | View and edit photo, name, age, gender and location |
-|Admin|Logs in with phone and OTP, and can add or remove salon owners and stylists. The first admin is created in the Firebase console.|
 
 ### Salon owner
+
 Logs in with the same phone login and sees the requests for their salon, with **Accept** and **Reject** buttons.
 
+### Admin
+
+Logs in with the same phone login and opens the **Admin** screen, where salon owners and stylists can be added or removed. The first admin is created by hand in the Firebase console.
+
 ### Stylist
-Logs in with the same phone login, sees their appointments, can send a **reschedule offer**, chat with customers, and **start** and **complete** a service.
+
+Logs in with the same phone login, sees their appointments, sends a **reschedule offer**, **starts** and **completes** a service, and chats with customers from **Messages**.
 
 ## Getting started
 
 ### 1. Requirements
+
 - Node.js (LTS version) and Git
 - A GitHub account that has been invited to this repository
 
@@ -91,21 +101,30 @@ npm run dev
 
 Open `http://localhost:5173`.
 
-### 5. Test login
+### 5. Other commands
 
-Real SMS messages are not sent in development. The Firebase project has **test phone numbers** with fixed codes. Ask Manasa for them.
+| Command | What it does |
+|---|---|
+| `npm run lint` | Checks the code for problems |
+| `npm run build` | Builds the app for production |
+
+### 6. Test login
+
+Real SMS messages are not sent in development. The Firebase project has **test phone numbers** with fixed codes, one for a customer, one for a salon owner and one for a stylist. Ask Manasa for them.
 
 ## Database (Cloud Firestore)
 
 | Collection | Holds |
 |---|---|
-| `customer` | One document per customer (ID is the login ID): name, age, gender, mobile number, photo, status |
-| `stylist` | Name, role, experience, rating, city, language, services, about, certifications, gallery |
-| `salon` | Name, type, area, contact, address |
-| `appointment` | One document per booking: customer, stylist, services, date, time, price, salon, request status, payment, rating |
-| `staff` | Salon owners and stylists: role plus the salon or stylist they manage |
+| `customer` | One document per customer (the ID is the login ID): name, age, gender, mobile number, state, city, area, photo, status |
+| `stylist` | Name, role, experience, rating, city, language, phone, services, about, certifications, gallery |
+| `salon` | Name, type, area, distance, contact, address |
+| `appointment` | One document per booking: customer, stylist, services, date, time, price, address, location ids, salon, request status, payment, rating |
+| `staff` | Admin, salon owners and stylists: role plus the salon or stylist they manage |
 | `chats` | One chat per customer and stylist, with a `messages` subcollection |
 | `state`, `city`, `area` | Location lists for the dropdowns |
+
+Stylists, salons and locations are created by the project owner in the Firebase console. `staff` documents are created from the Admin screen, except the first admin, which is created by hand.
 
 ### Status codes
 
@@ -118,23 +137,30 @@ Real SMS messages are not sent in development. The Firebase project has **test p
 
 ## Security
 
-Firestore rules make sure that:
+The rules are in `firestore.rules`. To use them, open the Firebase console, go to Firestore Database, then Rules, paste the file, and click Publish.
 
-- a customer can read and change only their own profile and their own bookings
-- stylists and salons can be read by logged in users but not changed from the app
-- a salon owner can see and answer only the requests for their own salon
-- a stylist can see only their own appointments and change only the reschedule offer and the order status
-- a chat can be read only by its customer and its stylist
+| Who | Allowed |
+|---|---|
+| Customer | Read and edit their own profile. Create bookings. Change only their own booking, and only in the allowed steps: send to a salon, pay after acceptance, cancel before the service starts, confirm a reschedule, rate once after completion |
+| Salon owner | See the requests for their salon and move a requested booking to accepted or rejected |
+| Stylist | See their own appointments, send a reschedule offer, start a service, complete a service |
+| Admin | Add and remove salon owners and stylists. Cannot create other admins |
+| Chat | Only the customer and the stylist of that chat can read and write it |
+| Stylists, salons, locations | Readable by logged in users, never changed from the app |
 
 ## Project structure
 
 ```
+public/images/   illustrations (replace with .jpg files of the same name to use photos)
 src/
-  components/   ProtectedRoute, StaffRoute
-  pages/        one file per screen
-  utils/        orderStatus.js (status labels)
-  firebase.js   Firebase setup (reads the .env values)
-  App.jsx       routes and navigation bar
+  components/    AuthShell, BottomNav, LocationPicker, Pic, ProtectedRoute,
+                 SocialButtons, StaffRoute
+  pages/         one file per screen (including AdminPanel)
+  utils/         chat.js, locations.js, orderStatus.js
+  firebase.js    Firebase setup (reads the .env values)
+  App.jsx        routes and navigation
+  App.css, theme.css, index.css
+firestore.rules  security rules
 ```
 
 ## Teamwork rules
@@ -145,10 +171,9 @@ src/
 4. Never upload `.env` files, keys or passwords.
 
 ## Known limitations
-
-- Payments are not verified on a server, so the recorded payment status cannot be fully trusted. Without a Razorpay key, payment is simulated.
-- Google can be linked at sign up and then used to log in. The Facebook button is coded but not working because of unresolved Meta app settings. The Apple button needs a paid Apple Developer account and is not set up.
+-Payments are not verified on a server, so the recorded payment status cannot be fully trusted. Without a Razorpay key, payment is simulated.
+-Google can be linked at sign up and then used to log in. The Facebook button is coded but not working because of unresolved Meta app settings. The Apple button needs a paid Apple Developer account and is not set up.
 
 ## Screens from the design document
 
-The screens follow the project's screen specification document (Home, Stylist selection, Cart, Phone authentication, Registration, Reschedule, Salon request, Payment, Profile and order history, Ratings).
+The screens follow the project's screen specification document. The database tables in that document were written for a clinic project, so this app uses `stylist`, `salon` and `appointment` collections instead.

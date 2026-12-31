@@ -12,24 +12,24 @@ function AdminPanel() {
   const [role, setRole] = useState("salon_owner");
   const [target, setTarget] = useState("");
   const [message, setMessage] = useState("");
-
-  const load = async () => {
-    try {
-      const [people, salons, stylists] = await Promise.all([
-        list("staff"),
-        list("salon"),
-        list("stylist"),
-      ]);
-      setStaff(people);
-      setPlaces({ salon_owner: salons, stylist: stylists });
-    } catch (err) {
-      setMessage("Error: " + err.message);
-    }
-  };
+  const [refresh, setRefresh] = useState(0);
 
   useEffect(() => {
+    const load = async () => {
+      try {
+        const [people, salons, stylists] = await Promise.all([
+          list("staff"),
+          list("salon"),
+          list("stylist"),
+        ]);
+        setStaff(people);
+        setPlaces({ salon_owner: salons, stylist: stylists });
+      } catch (err) {
+        setMessage("Error: " + err.message);
+      }
+    };
     load();
-  }, []);
+  }, [refresh]);
 
   const field = (r) => (r === "salon_owner" ? "salon_id" : "stylist_id");
   const nameOf = (s) =>
@@ -55,7 +55,7 @@ function AdminPanel() {
       setUid("");
       setTarget("");
       setMessage("Staff added");
-      load();
+      setRefresh((r) => r + 1);
     } catch (err) {
       setMessage("Error: " + err.message);
     }
@@ -66,7 +66,7 @@ function AdminPanel() {
     try {
       await deleteDoc(doc(db, "staff", id));
       setMessage("Staff removed");
-      load();
+      setRefresh((r) => r + 1);
     } catch (err) {
       setMessage("Error: " + err.message);
     }
